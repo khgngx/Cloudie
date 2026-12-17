@@ -1,0 +1,71 @@
+import XCTest
+@testable import CloudieCore
+
+final class CountdownTests: XCTestCase {
+    func testFormats() {
+        XCTAssertEqual(Countdown.format(-5), "now")
+        XCTAssertEqual(Countdown.format(0), "now")
+        XCTAssertEqual(Countdown.format(30), "<1m")
+        XCTAssertEqual(Countdown.format(12 * 60), "12m")
+        XCTAssertEqual(Countdown.format(2 * 3600 + 14 * 60), "2h 14m")
+        XCTAssertEqual(Countdown.format(3 * 86400 + 4 * 3600), "3d 4h")
+    }
+}
+
+final class UsageLevelTests: XCTestCase {
+    func testBands() {
+        XCTAssertEqual(UsageLevel(percent: 0), .normal)
+        XCTAssertEqual(UsageLevel(percent: 74.9), .normal)
+        XCTAssertEqual(UsageLevel(percent: 75), .warning)
+        XCTAssertEqual(UsageLevel(percent: 89.9), .warning)
+        XCTAssertEqual(UsageLevel(percent: 90), .critical)
+        XCTAssertEqual(UsageLevel(percent: 100), .critical)
+    }
+}
+
+final class ParserTests: XCTestCase {
+    private func json(_ s: String) -> Data { Data(s.utf8) }
+
+    func testParsesPreciseValuesAndDates() throws {
+        let snap = try UsageResponseParser.parse(json("""
+        {"five_hour":{"utilization":15.0,"utilization_precise":14.9,"resets_at":"2026-12-17T07:50:00+00:00"},
+         "seven_day":{"utilization":86.0,"resets_at":"2026-12-17T13:00:00.123+00:00"}}
+        """))
+        XCTAssertEqual(snap.groups[0].session.percent, 14.9)
+        XCTAssertEqual(snap.groups[0].weekly.percent, 86.0)   // falls back to rounded value
+        XCTAssertEqual(snap.groups[0].session.resetsAt, ISO8601DateFormatter().date(from: "2026-12-17T07:50:00+00:00"))
+        XCTAssertNotNil(snap.groups[0].weekly.resetsAt)       // fractional seconds accepted
+        XCTAssertNil(snap.tokensUsed)
+    }
+
+    func testNullWindowAndClamping() throws {
+        let snap = try UsageResponseParser.parse(json("""
+        {"five_hour":null,"seven_day":{"utilization":140,"resets_at":null}}
+        """))
+        XCTAssertEqual(snap.groups[0].session.percent, 0)
+        XCTAssertNil(snap.groups[0].session.resetsAt)
+        XCTAssertEqual(snap.groups[0].weekly.percent, 100)
+        XCTAssertNil(snap.groups[0].weekly.resetsAt)
+    }
+
+    func testRejectsUnexpectedShapes() {
+        XCTAssertThrowsError(try UsageResponseParser.parse(json("{}")))
+        XCTAssertThrowsError(try UsageResponseParser.parse(json("not json")))
+    }
+}
+
+final class CredentialsTests: XCTestCase {
+    func testParsesAndDetectsExpiry() throws {
+        let c = try ClaudeCredentials.parse(Data("""
+        {"claudeAiOauth":{"accessToken":"t","expiresAt":1000000}}
+        """.utf8))
+        XCTAssertEqual(c.accessToken, "t")
+        XCTAssertTrue(c.isExpired(now: Date(timeIntervalSince1970: 2000)))
+        XCTAssertFalse(c.isExpired(now: Date(timeIntervalSince1970: 500)))
+    }
+
+    func testMissingTokenThrows() {
+        XCTAssertThrowsError(try ClaudeCredentials.parse(Data("{}".utf8)))
+        XCTAssertThrowsError(try ClaudeCredentials.parse(Data("{\"claudeAiOauth\":{\"accessToken\":\"\"}}".utf8)))
+    }
+}

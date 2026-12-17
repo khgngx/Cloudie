@@ -1,0 +1,172 @@
+// Dev tool: renders the popover and brand artwork to PNGs for visual review (no mouse needed).
+// Usage: swift run PreviewRender <output-dir>
+import SwiftUI
+import AppKit
+import CloudieCore
+import CloudieUI
+
+@MainActor
+func writePNG<V: View>(_ view: V, name: String, in dir: URL, scale: CGFloat = 2) throws {
+    let renderer = ImageRenderer(content: view)
+    renderer.scale = scale
+    guard let image = renderer.cgImage else { throw CocoaError(.fileWriteUnknown) }
+    let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])!
+    try png.write(to: dir.appendingPathComponent("\(name).png"))
+    print("wrote \(name).png")
+}
+
+// MARK: Popover
+
+@MainActor
+func renderPopover(_ name: String, in dir: URL, dark: Bool,
+                   claude: Double = 15, weekly: Double = 86,
+                   selected: ProviderID = .claude, hovered: ProviderID? = nil, page: Int = 0) async throws {
+    // isSample: false so the Claude card looks like the live app; numbers are still fake.
+    let claudeStore = UsageStore(provider: MockUsageProvider(sessionPercent: claude, weeklyPercent: weekly, isSample: false),
+                                 autoStart: false)
+    let antiStore = UsageStore(provider: SampleAntigravityProvider(), autoStart: false)
+    await claudeStore.refresh()
+    await antiStore.refresh()
+
+    let view = UsagePopoverView(claude: claudeStore, antigravity: antiStore,
+                                initial: PopoverState(selected: selected, hovered: hovered, pages: [selected: page]))
+        // Stand-in for the popover window's frosted material, which ImageRenderer cannot draw.
+        .background(dark ? Color(white: 0.20) : Color(red: 0.86, green: 0.89, blue: 0.91))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(20)
+        .background(LinearGradient(colors: dark ? [Color(white: 0.08), Color(white: 0.14)]
+                                                : [Color(red: 0.62, green: 0.70, blue: 0.74), Color(red: 0.80, green: 0.84, blue: 0.85)],
+                                   startPoint: .top, endPoint: .bottom))
+        .environment(\.colorScheme, dark ? .dark : .light)
+    try writePNG(view, name: name, in: dir)
+}
+
+// MARK: Brand
+
+struct MenuBarStrip: View {
+    let dark: Bool
+    let items: [(String, UsageLevel)]
+    var body: some View {
+        HStack(spacing: 14) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                MenuBarMark(text: item.0, mood: MascotMood(level: item.1))
+                    .colorInvert(dark)
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 28)
+        .background(dark ? Color(white: 0.16) : Color(white: 0.93))
+    }
+}
+
+extension View {
+    // The real menu bar tints the template image; here we emulate it for light/dark bars.
+    func colorInvert(_ on: Bool) -> some View { on ? AnyView(self.colorInvert()) : AnyView(self) }
+}
+
+struct BrandSheet: View {
+    func label(_ text: String) -> some View {
+        Text(text).font(.system(size: 22, weight: .medium)).foregroundStyle(Color(white: 0.15))
+    }
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(white: 0.99), Color(red: 0.93, green: 0.95, blue: 0.98)],
+                           startPoint: .top, endPoint: .bottom)
+            VStack(spacing: 6) {
+                Text("Cloudie App Icon & Brand Identity Kit")
+                    .font(.system(size: 52, weight: .bold))
+                Text("A cloud mascot whose mood follows how much quota is used")
+                    .font(.system(size: 26))
+                    .foregroundStyle(Color(white: 0.25))
+            }
+            .offset(y: -400)
+
+            HStack(alignment: .center, spacing: 70) {
+                VStack(spacing: 16) {
+                    AppIconArt().frame(width: 1024, height: 1024).scaleEffect(0.5).frame(width: 512, height: 512)
+                    label("Primary App Icon")
+                }
+                VStack(alignment: .leading, spacing: 56) {
+                    HStack(alignment: .top, spacing: 70) {
+                        VStack(spacing: 14) {
+                            VStack(spacing: 0) {
+                                MenuBarStrip(dark: false, items: [("15%", .normal), ("82%", .warning), ("96%", .critical)])
+                                MenuBarStrip(dark: true, items: [("15%", .normal), ("82%", .warning), ("96%", .critical)])
+                            }
+                            .scaleEffect(2.0)
+                            .frame(width: 300, height: 120)
+                            label("Menu Bar Icon · 3 moods")
+                        }
+                        VStack(spacing: 14) {
+                            AppIconArt(dark: true).frame(width: 1024, height: 1024).scaleEffect(0.2).frame(width: 205, height: 205)
+                            label("Dark Mode App Icon")
+                        }
+                        VStack(spacing: 14) {
+                            MascotStampArt().scaleEffect(0.5).frame(width: 220, height: 220)
+                            label("Mascot Stamp")
+                        }
+                    }
+                    HStack(alignment: .top, spacing: 70) {
+                        VStack(spacing: 14) {
+                            HStack(spacing: 18) {
+                                MascotView(mood: .happy).frame(width: 110)
+                                MascotView(mood: .neutral).frame(width: 110)
+                                MascotView(mood: .worried).frame(width: 110)
+                            }
+                            label("Moods: on track · high · near limit")
+                        }
+                        VStack(spacing: 14) {
+                            HStack(spacing: 18) {
+                                ForEach(ProviderID.allCases) { provider in
+                                    Text(provider.displayName)
+                                        .font(.system(size: 22, weight: .semibold))
+                                        .padding(.horizontal, 22).padding(.vertical, 12)
+                                        .background(LinearGradient(colors: provider.gradientColors,
+                                                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                                                    in: Capsule())
+                                }
+                            }
+                            label("Provider gradients")
+                        }
+                    }
+                }
+            }
+            .offset(y: 50)
+        }
+        .frame(width: 1800, height: 1012)
+    }
+}
+
+@MainActor
+func renderBrand(in dir: URL) throws {
+    try writePNG(AppIconArt(), name: "AppIcon-1024", in: dir, scale: 1)
+    try writePNG(AppIconArt(dark: true), name: "AppIcon-dark-1024", in: dir, scale: 1)
+    try writePNG(MascotStampArt(), name: "mascot-stamp", in: dir, scale: 2)
+    let moods: [(String, UsageLevel)] = [("15%", .normal), ("82%", .warning), ("96%", .critical), ("100%", .critical), ("--", .normal)]
+    // Real size on a retina menu bar (2x) and a 8x close-up for checking the artwork.
+    try writePNG(MenuBarStrip(dark: false, items: moods), name: "menubar-real-light", in: dir, scale: 2)
+    try writePNG(MenuBarStrip(dark: true, items: moods), name: "menubar-real-dark", in: dir, scale: 2)
+    try writePNG(MenuBarStrip(dark: false, items: Array(moods.prefix(3))).scaleEffect(4).frame(width: 600, height: 112),
+                 name: "menubar-closeup", in: dir, scale: 2)
+    try writePNG(BrandSheet(), name: "BrandKit", in: dir, scale: 1)
+}
+
+@main
+struct Main {
+    @MainActor
+    static func main() async throws {
+        guard CommandLine.arguments.count > 1 else {
+            print("usage: PreviewRender <output-dir>"); return
+        }
+        let dir = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try await renderPopover("claude-light", in: dir, dark: false)
+        try await renderPopover("claude-hover-light", in: dir, dark: false, hovered: .claude)
+        try await renderPopover("antigravity-hover-light", in: dir, dark: false, selected: .antigravity, hovered: .antigravity)
+        try await renderPopover("antigravity-page2-light", in: dir, dark: false, selected: .antigravity, page: 1)
+        try await renderPopover("claude-dark", in: dir, dark: true, hovered: .claude)
+        try await renderPopover("claude-critical-light", in: dir, dark: false, claude: 95, weekly: 82)
+        try renderBrand(in: dir)
+    }
+}

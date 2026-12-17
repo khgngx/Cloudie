@@ -1,0 +1,164 @@
+import SwiftUI
+import AppKit
+import CloudieCore
+
+public struct UsagePopoverView: View {
+    @ObservedObject var claude: UsageStore
+    @ObservedObject var antigravity: UsageStore
+    /// All switching/paging rules live in PopoverState (unit-tested); the view only renders it.
+    @State private var ui: PopoverState
+    @State private var swipe = SwipeTracker()
+    @State private var scrollMonitor: Any?
+    @Namespace private var selectionNamespace
+    @Environment(\.colorScheme) private var scheme
+
+    /// Fixed so the window never resizes when switching: a menu bar window grows upwards,
+    /// which pushed the provider switch out of reach.
+    private static let contentHeight: CGFloat = 124
+    private let springy = Animation.spring(response: 0.45, dampingFraction: 0.86)
+
+    /// `initial` lets previews and the PNG renderer show a state without a mouse.
+    public init(claude: UsageStore, antigravity: UsageStore, initial: PopoverState = PopoverState()) {
+        self.claude = claude
+        self.antigravity = antigravity
+        _ui = State(initialValue: initial)
+    }
+
+    private func store(for provider: ProviderID) -> UsageStore {
+        provider == .claude ? claude : antigravity
+    }
+
+    private var groupCount: Int { store(for: ui.selected).state.snapshot?.groups.count ?? 0 }
+
+    public var body: some View {
+        VStack(spacing: 10) {
+            header
+            content
+                .frame(height: Self.contentHeight, alignment: .top)
+        }
+        .padding(12)
+        .frame(width: 312)
+        .background {
+            // One continuous tinted pane; the window's own material shows through underneath.
+            ZStack {
+                ForEach(ProviderID.allCases) { provider in
+                    ProviderGlow(provider: provider).opacity(provider == ui.tint ? 1 : 0)
+                }
+            }
+            .animation(.easeInOut(duration: 0.4), value: ui.tint)
+        }
+        .onAppear(perform: installScrollMonitor)
+        .onDisappear {
+            removeScrollMonitor()
+            ui.clearHover()
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 2) {
+                ForEach(ProviderID.allCases) { provider in
+                    ProviderSegment(
+                        provider: provider,
+                        isSelected: ui.selected == provider,
+                        isHovering: ui.hovered == provider,
+                        namespace: selectionNamespace,
+                        onSelect: { withAnimation(springy) { ui.select(provider) } },
+                        onHover: { inside in ui.setHover(provider, inside: inside) })
+                }
+            }
+            .padding(3)
+            .background(Capsule().fill(.white.opacity(scheme == .dark ? 0.06 : 0.28)))
+            .overlay(Capsule().strokeBorder(.white.opacity(scheme == .dark ? 0.12 : 0.6), lineWidth: 1))
+
+            MoreMenu(onRefresh: { Task { await store(for: ui.selected).refresh() } },
+                     onQuit: { NSApplication.shared.terminate(nil) })
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        let store = store(for: ui.selected)
+        switch store.state.phase {
+        case .loading:
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .failed:
+            Label(store.state.lastError ?? "Could not load usage.", systemImage: "exclamationmark.triangle")
+                .font(.system(size: 12))
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(.horizontal, 6)
+        case .loaded:
+            if let snapshot = store.state.snapshot, !snapshot.groups.isEmpty {
+                pager(snapshot: snapshot, store: store)
+            }
+        }
+    }
+
+    private func pager(snapshot: UsageSnapshot, store: UsageStore) -> some View {
+        let count = snapshot.groups.count
+        let page = ui.page(for: ui.selected, groupCount: count)
+        let group = snapshot.groups[page]
+        let offset: CGFloat = ui.lastDirection == .next ? 36 : -36
+        return TimelineView(.periodic(from: .now, by: 1)) { context in
+            VStack(spacing: 6) {
+                GroupHeader(name: group.name,
+                            isSample: store.isSample,
+                            isStale: store.state.isStale,
+                            staleMessage: store.state.lastError,
+                            tokensUsed: snapshot.tokensUsed,
+                            page: page,
+                            pageCount: count,
+                            onTurn: turn)
+                HStack(spacing: 8) {
+                    MeterTile(provider: ui.selected, window: .session, meter: group.session, now: context.date)
+                    MeterTile(provider: ui.selected, window: .weekly, meter: group.weekly, now: context.date)
+                }
+                // Same id across providers (page 0) so numbers morph; a new page slides in.
+                .id(page)
+                .transition(.asymmetric(
+                    insertion: .offset(x: offset).combined(with: .opacity),
+                    removal: .offset(x: -offset).combined(with: .opacity)))
+            }
+        }
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 24).onEnded { value in
+                let dx = value.translation.width
+                guard abs(dx) > 40, abs(dx) > abs(value.translation.height) else { return }
+                turn(dx < 0 ? .next : .previous)
+            })
+    }
+
+    private func turn(_ direction: PageDirection) {
+        withAnimation(springy) { _ = ui.turnPage(direction, groupCount: groupCount) }
+    }
+
+    /// Two-finger trackpad swipes arrive as scroll events, which SwiftUI gestures do not see.
+    private func installScrollMonitor() {
+        guard scrollMonitor == nil else { return }
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            let phase: SwipeTracker.Phase?
+            if event.phase.contains(.began) {
+                phase = .began
+            } else if event.phase.contains(.changed) {
+                phase = .changed
+            } else if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+                phase = .ended
+            } else {
+                phase = nil   // momentum and plain mouse-wheel events are not swipes
+            }
+            if let phase,
+               let direction = swipe.handle(deltaX: Double(event.scrollingDeltaX),
+                                            deltaY: Double(event.scrollingDeltaY), phase: phase) {
+                turn(direction)
+            }
+            return event
+        }
+    }
+
+    private func removeScrollMonitor() {
+        if let scrollMonitor { NSEvent.removeMonitor(scrollMonitor) }
+        scrollMonitor = nil
+    }
+}
