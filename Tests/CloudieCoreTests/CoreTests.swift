@@ -31,10 +31,10 @@ final class ParserTests: XCTestCase {
         {"five_hour":{"utilization":15.0,"utilization_precise":14.9,"resets_at":"2026-12-17T07:50:00+00:00"},
          "seven_day":{"utilization":86.0,"resets_at":"2026-12-17T13:00:00.123+00:00"}}
         """))
-        XCTAssertEqual(snap.groups[0].session.percent, 14.9)
-        XCTAssertEqual(snap.groups[0].weekly.percent, 86.0)   // falls back to rounded value
-        XCTAssertEqual(snap.groups[0].session.resetsAt, ISO8601DateFormatter().date(from: "2026-12-17T07:50:00+00:00"))
-        XCTAssertNotNil(snap.groups[0].weekly.resetsAt)       // fractional seconds accepted
+        XCTAssertEqual(snap.groups[0].windows[0].meter.percent, 14.9)
+        XCTAssertEqual(snap.groups[0].windows[1].meter.percent, 86.0)   // falls back to rounded value
+        XCTAssertEqual(snap.groups[0].windows[0].meter.resetsAt, ISO8601DateFormatter().date(from: "2026-12-17T07:50:00+00:00"))
+        XCTAssertNotNil(snap.groups[0].windows[1].meter.resetsAt)       // fractional seconds accepted
         XCTAssertNil(snap.tokensUsed)
     }
 
@@ -42,10 +42,10 @@ final class ParserTests: XCTestCase {
         let snap = try UsageResponseParser.parse(json("""
         {"five_hour":null,"seven_day":{"utilization":140,"resets_at":null}}
         """))
-        XCTAssertEqual(snap.groups[0].session.percent, 0)
-        XCTAssertNil(snap.groups[0].session.resetsAt)
-        XCTAssertEqual(snap.groups[0].weekly.percent, 100)
-        XCTAssertNil(snap.groups[0].weekly.resetsAt)
+        XCTAssertEqual(snap.groups[0].windows[0].meter.percent, 0)
+        XCTAssertNil(snap.groups[0].windows[0].meter.resetsAt)
+        XCTAssertEqual(snap.groups[0].windows[1].meter.percent, 100)
+        XCTAssertNil(snap.groups[0].windows[1].meter.resetsAt)
     }
 
     func testRejectsUnexpectedShapes() {

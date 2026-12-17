@@ -110,10 +110,7 @@ public struct SwipeTracker: Equatable, Sendable {
 public enum RefreshPolicy {
     public static func nextDelay(now: Date, snapshot: UsageSnapshot?, base: TimeInterval,
                                  resetGrace: TimeInterval = 5, minimum: TimeInterval = 5) -> TimeInterval {
-        let upcoming = (snapshot?.groups ?? [])
-            .flatMap { [$0.session.resetsAt, $0.weekly.resetsAt] }
-            .compactMap { $0 }
-            .filter { $0 > now }
+        let upcoming = (snapshot?.resetDates ?? []).filter { $0 > now }
         guard let soonest = upcoming.min() else { return base }
         return max(minimum, min(base, soonest.timeIntervalSince(now) + resetGrace))
     }

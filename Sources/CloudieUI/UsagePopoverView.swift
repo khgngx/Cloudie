@@ -111,8 +111,9 @@ public struct UsagePopoverView: View {
                             pageCount: count,
                             onTurn: turn)
                 HStack(spacing: 8) {
-                    MeterTile(provider: ui.selected, window: .session, meter: group.session, now: context.date)
-                    MeterTile(provider: ui.selected, window: .weekly, meter: group.weekly, now: context.date)
+                    ForEach(group.windows) { window in
+                        MeterTile(provider: ui.selected, window: window, now: context.date)
+                    }
                 }
                 // Same id across providers (page 0) so numbers morph; a new page slides in.
                 .id(page)

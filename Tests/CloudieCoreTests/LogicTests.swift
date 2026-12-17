@@ -187,12 +187,12 @@ final class HeadlineTests: XCTestCase {
     }
 
     func testShowsTheMostConstrainingWindow() {
-        XCTAssertEqual(snapshot(15, 86).headline, Headline(percent: 86, level: .warning, window: .weekly))
-        XCTAssertEqual(snapshot(95, 40).headline, Headline(percent: 95, level: .critical, window: .session))
+        XCTAssertEqual(snapshot(15, 86).headline, Headline(percent: 86, level: .warning, window: "Weekly"))
+        XCTAssertEqual(snapshot(95, 40).headline, Headline(percent: 95, level: .critical, window: "Session"))
     }
 
     func testTiesGoToSession() {
-        XCTAssertEqual(snapshot(50.2, 49.8).headline?.window, .session)
+        XCTAssertEqual(snapshot(50.2, 49.8).headline?.window, "Session")
     }
 
     func testNoGroupsMeansNoHeadline() {

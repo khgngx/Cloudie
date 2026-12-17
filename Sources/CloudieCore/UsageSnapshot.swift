@@ -54,23 +54,43 @@ public struct UsageMeter: Equatable, Sendable {
     public var level: UsageLevel { UsageLevel(percent: Double(displayPercent)) }
 }
 
-/// A pool of quota that is tracked on its own, e.g. "Claude", or Antigravity's "Gemini" and
-/// "Claude / GPT". Every group has a short rolling window (session) and a weekly window.
+/// One labelled quota, shown as one tile: Claude's "Session" / "Weekly", or one of
+/// Antigravity's model families ("Gemini", "Claude/GPT"), which each have a single quota.
+public struct UsageWindow: Equatable, Identifiable, Sendable {
+    public var title: String
+    /// Spoken for VoiceOver, so the window is never ambiguous.
+    public var spoken: String
+    public var meter: UsageMeter
+
+    public var id: String { title }
+
+    public init(title: String, spoken: String? = nil, meter: UsageMeter) {
+        self.title = title
+        self.spoken = spoken ?? title
+        self.meter = meter
+    }
+
+    public init(_ kind: UsageWindowKind, meter: UsageMeter) {
+        self.init(title: kind.title, spoken: kind.spoken, meter: meter)
+    }
+}
+
+/// A set of quotas reported together, shown side by side as one page.
 public struct UsageGroup: Equatable, Identifiable, Sendable {
     public var name: String
-    public var session: UsageMeter
-    public var weekly: UsageMeter
+    public var windows: [UsageWindow]
 
     public var id: String { name }
 
-    public init(name: String, session: UsageMeter, weekly: UsageMeter) {
+    public init(name: String, windows: [UsageWindow]) {
         self.name = name
-        self.session = session
-        self.weekly = weekly
+        self.windows = windows
     }
 
-    public func meter(_ kind: UsageWindowKind) -> UsageMeter {
-        kind == .session ? session : weekly
+    /// Claude's shape: a 5-hour session window and a 7-day window.
+    public init(name: String, session: UsageMeter, weekly: UsageMeter) {
+        self.init(name: name, windows: [UsageWindow(.session, meter: session),
+                                        UsageWindow(.weekly, meter: weekly)])
     }
 }
 
@@ -78,7 +98,7 @@ public struct UsageGroup: Equatable, Identifiable, Sendable {
 public struct Headline: Equatable, Sendable {
     public let percent: Int
     public let level: UsageLevel
-    public let window: UsageWindowKind
+    public let window: String
 }
 
 /// One reading of a provider's usage.
@@ -92,14 +112,20 @@ public struct UsageSnapshot: Equatable, Sendable {
         self.tokensUsed = tokensUsed
     }
 
-    /// The most constraining window of the first group: you are blocked by whichever of
-    /// session/weekly is higher, so a full weekly quota must not show as "3%" on the menu bar.
-    /// Ties go to the session window.
+    /// The most constraining window of the first group: you are blocked by whichever window is
+    /// fullest, so a full weekly quota must not show as "3%" on the menu bar.
+    /// Ties go to the earlier window (Claude's session).
     public var headline: Headline? {
-        guard let group = groups.first else { return nil }
-        let window: UsageWindowKind = group.weekly.displayPercent > group.session.displayPercent ? .weekly : .session
-        let meter = group.meter(window)
-        return Headline(percent: meter.displayPercent, level: meter.level, window: window)
+        guard let windows = groups.first?.windows, var top = windows.first else { return nil }
+        for window in windows.dropFirst() where window.meter.displayPercent > top.meter.displayPercent {
+            top = window
+        }
+        return Headline(percent: top.meter.displayPercent, level: top.meter.level, window: top.title)
+    }
+
+    /// Every reset time on screen, for scheduling the next refresh.
+    public var resetDates: [Date] {
+        groups.flatMap(\.windows).compactMap(\.meter.resetsAt)
     }
 }
 

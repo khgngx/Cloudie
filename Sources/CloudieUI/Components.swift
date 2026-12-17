@@ -23,12 +23,13 @@ struct TickBar: View {
 }
 
 /// Frosted tile for one quota window:
-/// row 1: window name + countdown, row 2: big "% used" + status icon, row 3: tick meter.
+/// row 1: window title + countdown, row 2: big "% used" + status icon, row 3: tick meter.
 struct MeterTile: View {
     let provider: ProviderID
-    let window: UsageWindowKind
-    let meter: UsageMeter
+    let window: UsageWindow
     let now: Date
+
+    private var meter: UsageMeter { window.meter }
 
     @Environment(\.colorScheme) private var scheme
 
