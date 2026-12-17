@@ -26,20 +26,20 @@ public struct MockUsageProvider: UsageProvider {
     }
 }
 
-/// PLACEHOLDER Antigravity data: two quota groups, each with a session and a weekly window.
-/// All numbers are fake. TODO: replace with a real source once one is chosen.
+/// PLACEHOLDER Antigravity data in the real provider's shape (5h + weekly per model family).
+/// For offline renders only; the app uses AntigravityUsageProvider.
 public struct SampleAntigravityProvider: UsageProvider {
-    public var isSample: Bool { true }
-    public init() {}
+    public var isSample: Bool
+    public init(isSample: Bool = true) { self.isSample = isSample }
 
     public func fetch() async throws -> UsageSnapshot {
         UsageSnapshot(groups: [
             UsageGroup(name: "Gemini",
-                       session: UsageMeter(percent: 38, resetsAt: hours(3, 41)),
-                       weekly: UsageMeter(percent: 22, resetsAt: hours(5 * 24 + 2))),
+                       session: UsageMeter(percent: 12, resetsAt: hours(3, 41)),
+                       weekly: UsageMeter(percent: 38, resetsAt: hours(2 * 24 + 21))),
             UsageGroup(name: "Claude / GPT",
                        session: UsageMeter(percent: 71, resetsAt: hours(1, 12)),
-                       weekly: UsageMeter(percent: 54, resetsAt: hours(4 * 24 + 21))),
+                       weekly: UsageMeter(percent: 46, resetsAt: hours(5 * 24 + 7))),
         ])
     }
 }

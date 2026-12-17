@@ -31,9 +31,9 @@ public enum UsageResponseParser {
             UsageGroup(
                 name: "Claude",
                 session: UsageMeter(percent: percent(response.five_hour),
-                                    resetsAt: date(response.five_hour?.resets_at)),
+                                    resetsAt: ISODate.parse(response.five_hour?.resets_at)),
                 weekly: UsageMeter(percent: percent(response.seven_day),
-                                   resetsAt: date(response.seven_day?.resets_at))
+                                   resetsAt: ISODate.parse(response.seven_day?.resets_at))
             ),
         ])
     }
@@ -43,7 +43,11 @@ public enum UsageResponseParser {
         return min(max(value, 0), 100)
     }
 
-    private static func date(_ string: String?) -> Date? {
+}
+
+/// ISO 8601 timestamps as both services send them, with or without fractional seconds.
+enum ISODate {
+    static func parse(_ string: String?) -> Date? {
         guard let string, !string.isEmpty else { return nil }
         let plain = ISO8601DateFormatter()
         let fractional = ISO8601DateFormatter()
@@ -59,9 +63,13 @@ public enum UsageError: LocalizedError, Equatable {
     case http(Int)
     case unexpectedResponse(String)
     case network(String)
+    /// Antigravity is closed (no running language server to ask).
+    case appNotRunning(String)
 
     public var errorDescription: String? {
         switch self {
+        case .appNotRunning(let app):
+            return "\(app) is not running. Open it to see its quota."
         case .noCredentials:
             return "No Claude Code sign-in found. Sign in to Claude Code first."
         case .tokenExpired:

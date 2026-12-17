@@ -20,11 +20,14 @@ func writePNG<V: View>(_ view: V, name: String, in dir: URL, scale: CGFloat = 2)
 @MainActor
 func renderPopover(_ name: String, in dir: URL, dark: Bool,
                    claude: Double = 15, weekly: Double = 86,
-                   selected: ProviderID = .claude, hovered: ProviderID? = nil, page: Int = 0) async throws {
+                   selected: ProviderID = .claude, hovered: ProviderID? = nil, page: Int = 0,
+                   liveAntigravity: Bool = false) async throws {
     // isSample: false so the Claude card looks like the live app; numbers are still fake.
     let claudeStore = UsageStore(provider: MockUsageProvider(sessionPercent: claude, weeklyPercent: weekly, isSample: false),
                                  autoStart: false)
-    let antiStore = UsageStore(provider: SampleAntigravityProvider(), autoStart: false)
+    // liveAntigravity asks the running Antigravity app, to check the real provider end to end.
+    let antiProvider: UsageProvider = liveAntigravity ? AntigravityUsageProvider() : SampleAntigravityProvider()
+    let antiStore = UsageStore(provider: antiProvider, autoStart: false)
     await claudeStore.refresh()
     await antiStore.refresh()
 
@@ -164,7 +167,8 @@ struct Main {
         try await renderPopover("claude-light", in: dir, dark: false)
         try await renderPopover("claude-hover-light", in: dir, dark: false, hovered: .claude)
         try await renderPopover("antigravity-hover-light", in: dir, dark: false, selected: .antigravity, hovered: .antigravity)
-        try await renderPopover("antigravity-page2-light", in: dir, dark: false, selected: .antigravity, page: 1)
+        try await renderPopover("antigravity-live-light", in: dir, dark: false, selected: .antigravity, liveAntigravity: true)
+        try await renderPopover("antigravity-page2-light", in: dir, dark: false, selected: .antigravity, page: 1, liveAntigravity: true)
         try await renderPopover("claude-dark", in: dir, dark: true, hovered: .claude)
         try await renderPopover("claude-critical-light", in: dir, dark: false, claude: 95, weekly: 82)
         try renderBrand(in: dir)

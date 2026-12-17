@@ -5,8 +5,8 @@ import CloudieUI
 @main
 struct CloudieApp: App {
     @StateObject private var claude = UsageStore(provider: OAuthUsageProvider())
-    // Placeholder numbers until a real Antigravity source exists (the card is labelled "Sample").
-    @StateObject private var antigravity = UsageStore(provider: SampleAntigravityProvider())
+    // Asks the running Antigravity app's local language server (127.0.0.1 only).
+    @StateObject private var antigravity = UsageStore(provider: AntigravityUsageProvider())
 
     var body: some Scene {
         // .window style gives a custom SwiftUI popover instead of a plain menu.
