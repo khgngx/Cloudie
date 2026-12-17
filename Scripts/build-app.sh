@@ -33,6 +33,16 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-# Ad-hoc signature: enough to run locally. Distribution needs Developer ID + notarization.
-codesign --force --sign - "$APP"
+# Sign with a stable identity when one exists. An ad-hoc signature changes with every build, so
+# macOS treats each build as a new app and asks again for the Keychain item Claude Code stores.
+# A fixed certificate keeps the app's identity, so "Always Allow" survives rebuilds.
+# Local only: distribution still needs a Developer ID certificate and notarization.
+IDENTITY="${CLOUDIE_SIGN_IDENTITY:-Cloudie Local Signing}"
+if security find-identity -p codesigning | grep -q "\"$IDENTITY\""; then
+    codesign --force --sign "$IDENTITY" --identifier dev.cloudie.app "$APP"
+    echo "Signed with \"$IDENTITY\""
+else
+    codesign --force --sign - "$APP"
+    echo "No \"$IDENTITY\" certificate found: ad-hoc signed (Keychain will ask again after each build)"
+fi
 echo "Built $APP"
