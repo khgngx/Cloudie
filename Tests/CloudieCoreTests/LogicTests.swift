@@ -74,6 +74,52 @@ final class PopoverPagingTests: XCTestCase {
     }
 }
 
+final class ProviderSwipeTests: XCTestCase {
+    func testSwipeMovesBetweenProvidersAndBack() {
+        var state = PopoverState()
+        XCTAssertTrue(state.swipe(.next, groupCount: 1))
+        XCTAssertEqual(state.selected, .antigravity)
+        XCTAssertEqual(state.lastDirection, .next)
+        XCTAssertTrue(state.swipe(.previous, groupCount: 1))
+        XCTAssertEqual(state.selected, .claude)
+        XCTAssertEqual(state.lastDirection, .previous)
+    }
+
+    func testSwipeStopsAtTheEnds() {
+        var state = PopoverState()
+        XCTAssertFalse(state.swipe(.previous, groupCount: 1))
+        XCTAssertEqual(state.selected, .claude)
+        state.select(.antigravity)
+        XCTAssertFalse(state.swipe(.next, groupCount: 1))
+        XCTAssertEqual(state.selected, .antigravity)
+    }
+
+    func testSwipeTurnsGroupPagesBeforeLeavingTheProvider() {
+        var state = PopoverState()
+        XCTAssertTrue(state.swipe(.next, groupCount: 2))
+        XCTAssertEqual(state.selected, .claude)
+        XCTAssertEqual(state.page(for: .claude, groupCount: 2), 1)
+        XCTAssertTrue(state.swipe(.next, groupCount: 2))      // last page -> next provider
+        XCTAssertEqual(state.selected, .antigravity)
+    }
+
+    func testSwipeWithNoDataStillSwitchesProvider() {
+        var state = PopoverState()
+        XCTAssertTrue(state.swipe(.next, groupCount: 0))      // e.g. Antigravity still loading
+        XCTAssertEqual(state.selected, .antigravity)
+    }
+
+    func testClickingATabSetsSlideDirectionByTabOrder() {
+        var state = PopoverState(selected: .antigravity)
+        state.select(.claude)
+        XCTAssertEqual(state.lastDirection, .previous)
+        state.select(.antigravity)
+        XCTAssertEqual(state.lastDirection, .next)
+        state.select(.antigravity)                            // re-selecting changes nothing
+        XCTAssertEqual(state.lastDirection, .next)
+    }
+}
+
 final class SwipeTrackerTests: XCTestCase {
     func testSmallMovementDoesNothing() {
         var tracker = SwipeTracker(threshold: 30)

@@ -35,6 +35,8 @@ public struct UsagePopoverView: View {
             header
             content
                 .frame(height: Self.contentHeight, alignment: .top)
+                .contentShape(Rectangle())
+                .gesture(swipeGesture)
             Divider().opacity(0.6)
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 FooterBar(updatedAt: store(for: ui.selected).state.updatedAt,
@@ -44,6 +46,7 @@ public struct UsagePopoverView: View {
             }
         }
         .padding(12)
+        .background(arrowKeys)
         .focusRingHidden()
         .frame(width: 312)
         .background {
@@ -114,29 +117,48 @@ public struct UsagePopoverView: View {
                             tokensUsed: snapshot.tokensUsed,
                             page: page,
                             pageCount: count,
-                            onTurn: turn)
+                            onTurn: turnPage)
                 HStack(spacing: 8) {
                     ForEach(group.windows) { window in
                         MeterTile(provider: ui.selected, window: window, now: context.date)
                     }
                 }
-                // Same id across providers (page 0) so numbers morph; a new page slides in.
-                .id(page)
-                .transition(.asymmetric(
-                    insertion: .offset(x: offset).combined(with: .opacity),
-                    removal: .offset(x: -offset).combined(with: .opacity)))
             }
+            // A new provider or page slides in from the side it was swiped from.
+            .id("\(ui.selected.rawValue)-\(page)")
+            .transition(.asymmetric(
+                insertion: .offset(x: offset).combined(with: .opacity),
+                removal: .offset(x: -offset).combined(with: .opacity)))
         }
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 24).onEnded { value in
-                let dx = value.translation.width
-                guard abs(dx) > 40, abs(dx) > abs(value.translation.height) else { return }
-                turn(dx < 0 ? .next : .previous)
-            })
     }
 
-    private func turn(_ direction: PageDirection) {
+    /// Mouse drag across the content: fingers/pointer moving left shows what is to the right.
+    private var swipeGesture: some Gesture {
+        DragGesture(minimumDistance: 24).onEnded { value in
+            let dx = value.translation.width
+            guard abs(dx) > 40, abs(dx) > abs(value.translation.height) else { return }
+            swipe(dx < 0 ? .next : .previous)
+        }
+    }
+
+    /// ← / → do the same as a swipe. Hidden buttons, because .onKeyPress needs macOS 14.
+    private var arrowKeys: some View {
+        ZStack {
+            Button("") { swipe(.previous) }.keyboardShortcut(.leftArrow, modifiers: [])
+            Button("") { swipe(.next) }.keyboardShortcut(.rightArrow, modifiers: [])
+        }
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// Swipe / arrow key: next group page, or the neighbouring provider tab.
+    private func swipe(_ direction: PageDirection) {
+        withAnimation(springy) { _ = ui.swipe(direction, groupCount: groupCount) }
+    }
+
+    /// Pager buttons only turn pages within the current provider.
+    private func turnPage(_ direction: PageDirection) {
         withAnimation(springy) { _ = ui.turnPage(direction, groupCount: groupCount) }
     }
 
@@ -157,7 +179,7 @@ public struct UsagePopoverView: View {
             if let phase,
                let direction = swipe.handle(deltaX: Double(event.scrollingDeltaX),
                                             deltaY: Double(event.scrollingDeltaY), phase: phase) {
-                turn(direction)
+                swipe(direction)
             }
             return event
         }

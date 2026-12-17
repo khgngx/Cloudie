@@ -136,7 +136,6 @@ struct PageArrow: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.35)
-        .keyboardShortcut(direction == .next ? .rightArrow : .leftArrow, modifiers: [])
         .accessibilityLabel(direction == .next ? "Next group" : "Previous group")
     }
 }

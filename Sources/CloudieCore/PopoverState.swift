@@ -22,8 +22,27 @@ public struct PopoverState: Equatable, Sendable {
     /// The provider whose colours the popover shows: hover previews, otherwise the selection.
     public var tint: ProviderID { hovered ?? selected }
 
+    /// Selecting also records the direction (by tab order) so content slides the same way
+    /// whether the user clicks a tab or swipes to it.
     public mutating func select(_ provider: ProviderID) {
+        guard provider != selected else { return }
+        let order = ProviderID.allCases
+        lastDirection = (order.firstIndex(of: provider) ?? 0) > (order.firstIndex(of: selected) ?? 0)
+            ? .next : .previous
         selected = provider
+    }
+
+    /// One swipe (or arrow key): turn to the next group page if the provider has one in that
+    /// direction, otherwise move to the neighbouring provider tab. No wrap-around at the ends.
+    @discardableResult
+    public mutating func swipe(_ direction: PageDirection, groupCount: Int) -> Bool {
+        if turnPage(direction, groupCount: groupCount) { return true }
+        let order = ProviderID.allCases
+        guard let index = order.firstIndex(of: selected) else { return false }
+        let target = direction == .next ? order.index(after: index) : order.index(before: index)
+        guard order.indices.contains(target) else { return false }
+        select(order[target])
+        return true
     }
 
     /// Hover events can arrive out of order (enter B before leave A); leaving only clears
