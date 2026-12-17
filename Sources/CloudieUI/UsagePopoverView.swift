@@ -35,8 +35,16 @@ public struct UsagePopoverView: View {
             header
             content
                 .frame(height: Self.contentHeight, alignment: .top)
+            Divider().opacity(0.6)
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                FooterBar(updatedAt: store(for: ui.selected).state.updatedAt,
+                          now: context.date,
+                          onRefresh: { Task { await store(for: ui.selected).refresh() } },
+                          onQuit: { NSApplication.shared.terminate(nil) })
+            }
         }
         .padding(12)
+        .focusRingHidden()
         .frame(width: 312)
         .background {
             // One continuous tinted pane; the window's own material shows through underneath.
@@ -55,25 +63,22 @@ public struct UsagePopoverView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 2) {
-                ForEach(ProviderID.allCases) { provider in
-                    ProviderSegment(
-                        provider: provider,
-                        isSelected: ui.selected == provider,
-                        isHovering: ui.hovered == provider,
-                        namespace: selectionNamespace,
-                        onSelect: { withAnimation(springy) { ui.select(provider) } },
-                        onHover: { inside in ui.setHover(provider, inside: inside) })
-                }
+        // Full width so the two equal segments sit exactly centred in the popover.
+        HStack(spacing: 0) {
+            ForEach(ProviderID.allCases) { provider in
+                ProviderSegment(
+                    provider: provider,
+                    isSelected: ui.selected == provider,
+                    isHovering: ui.hovered == provider,
+                    namespace: selectionNamespace,
+                    onSelect: { withAnimation(springy) { ui.select(provider) } },
+                    onHover: { inside in ui.setHover(provider, inside: inside) })
             }
-            .padding(3)
-            .background(Capsule().fill(.white.opacity(scheme == .dark ? 0.06 : 0.28)))
-            .overlay(Capsule().strokeBorder(.white.opacity(scheme == .dark ? 0.12 : 0.6), lineWidth: 1))
-
-            MoreMenu(onRefresh: { Task { await store(for: ui.selected).refresh() } },
-                     onQuit: { NSApplication.shared.terminate(nil) })
         }
+        .padding(SwitcherMetrics.inset)
+        .background(
+            RoundedRectangle(cornerRadius: SwitcherMetrics.trackRadius, style: .continuous)
+                .fill(scheme == .dark ? Color.white.opacity(0.07) : Color.black.opacity(0.06)))
     }
 
     @ViewBuilder
