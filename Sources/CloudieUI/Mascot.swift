@@ -131,7 +131,9 @@ public struct MenuBarMark: View {
                 .monospacedDigit()
                 .fixedSize()
         }
-        .padding(.horizontal, 1)
+        // 3.5pt of clear space each side (with the glyphs' own bearings) matches the gaps
+        // macOS leaves between system menu bar icons; 2pt looked crowded next to them.
+        .padding(.horizontal, 2.5)
         .frame(height: Self.height)
         .foregroundStyle(.black)
         .compositingGroup()

@@ -153,6 +153,15 @@ func renderBrand(in dir: URL) throws {
     try writePNG(MenuBarStrip(dark: false, items: [moods[2], moods[3], moods[4]]).scaleEffect(4).frame(width: 1150, height: 112),
                  name: "menubar-closeup", in: dir, scale: 2)
     try writePNG(BrandSheet(), name: "BrandKit", in: dir, scale: 1)
+    // The exact template images handed to the status item, to check their transparent margins.
+    for percent in [2, 46, 100] {
+        let image = MenuBarIcon.image(percent: percent, level: .normal)
+        var rect = CGRect(origin: .zero, size: image.size)
+        guard let cg = image.cgImage(forProposedRect: &rect, context: nil, hints: nil) else { continue }
+        let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])!
+        try png.write(to: dir.appendingPathComponent("menubar-template-\(percent).png"))
+        print("wrote menubar-template-\(percent).png (\(image.size.width)x\(image.size.height)pt)")
+    }
 }
 
 @main
