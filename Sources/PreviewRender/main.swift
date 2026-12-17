@@ -48,11 +48,11 @@ func renderPopover(_ name: String, in dir: URL, dark: Bool,
 
 struct MenuBarStrip: View {
     let dark: Bool
-    let items: [(String, UsageLevel)]
+    let items: [(Int?, UsageLevel)]
     var body: some View {
         HStack(spacing: 14) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                MenuBarMark(text: item.0, mood: MascotMood(level: item.1))
+                MenuBarMark(percent: item.0, mood: MascotMood(level: item.1))
                     .colorInvert(dark)
             }
         }
@@ -94,8 +94,8 @@ struct BrandSheet: View {
                     HStack(alignment: .top, spacing: 70) {
                         VStack(spacing: 14) {
                             VStack(spacing: 0) {
-                                MenuBarStrip(dark: false, items: [("15%", .normal), ("82%", .warning), ("96%", .critical)])
-                                MenuBarStrip(dark: true, items: [("15%", .normal), ("82%", .warning), ("96%", .critical)])
+                                MenuBarStrip(dark: false, items: [(15, .normal), (82, .warning), (96, .critical)])
+                                MenuBarStrip(dark: true, items: [(15, .normal), (82, .warning), (96, .critical)])
                             }
                             .scaleEffect(2.0)
                             .frame(width: 300, height: 120)
@@ -146,11 +146,11 @@ func renderBrand(in dir: URL) throws {
     try writePNG(AppIconArt(), name: "AppIcon-1024", in: dir, scale: 1)
     try writePNG(AppIconArt(dark: true), name: "AppIcon-dark-1024", in: dir, scale: 1)
     try writePNG(MascotStampArt(), name: "mascot-stamp", in: dir, scale: 2)
-    let moods: [(String, UsageLevel)] = [("15%", .normal), ("82%", .warning), ("96%", .critical), ("100%", .critical), ("--", .normal)]
+    let moods: [(Int?, UsageLevel)] = [(0, .normal), (15, .normal), (46, .normal), (82, .warning), (100, .critical), (nil, .normal)]
     // Real size on a retina menu bar (2x) and a 8x close-up for checking the artwork.
     try writePNG(MenuBarStrip(dark: false, items: moods), name: "menubar-real-light", in: dir, scale: 2)
     try writePNG(MenuBarStrip(dark: true, items: moods), name: "menubar-real-dark", in: dir, scale: 2)
-    try writePNG(MenuBarStrip(dark: false, items: Array(moods.prefix(3))).scaleEffect(4).frame(width: 600, height: 112),
+    try writePNG(MenuBarStrip(dark: false, items: [moods[2], moods[3], moods[4]]).scaleEffect(4).frame(width: 1150, height: 112),
                  name: "menubar-closeup", in: dir, scale: 2)
     try writePNG(BrandSheet(), name: "BrandKit", in: dir, scale: 1)
 }

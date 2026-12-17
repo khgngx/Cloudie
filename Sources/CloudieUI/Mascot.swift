@@ -109,43 +109,31 @@ struct MascotGlyph: View {
     }
 }
 
-/// Menu bar artwork: the mascot with a thought-bubble above-right holding the usage percent.
+/// Menu bar artwork: the mascot with the usage percent beside it. Drawn in black only;
+/// MenuBarIcon turns it into a template image, so macOS tints it for any menu bar.
 public struct MenuBarMark: View {
-    public static let size = CGSize(width: 38, height: 22)
+    public static let height: CGFloat = 22
 
-    let text: String
+    let percent: Int?
     let mood: MascotMood
 
-    public init(text: String, mood: MascotMood) {
-        self.text = text
+    public init(percent: Int?, mood: MascotMood) {
+        self.percent = percent
         self.mood = mood
     }
 
     public var body: some View {
-        let bubble = RoundedRectangle(cornerRadius: 5, style: .continuous)
-        ZStack(alignment: .topLeading) {
+        HStack(spacing: 3) {
             MascotGlyph(mood: mood)
-                .frame(width: 24, height: 24 * CloudShape.aspect)
-                .offset(x: 0, y: 4.7)
-            // Halo: carve a gap around the bubble so it does not fuse with the cloud.
-            bubble
-                .fill(.black)
-                .frame(width: 25, height: 14)
-                .offset(x: 12.5, y: -1.5)
-                .blendMode(.destinationOut)
-            // Outlined bubble keeps the percent readable without outweighing the mascot.
-            bubble
-                .strokeBorder(.black, lineWidth: 1.3)
-                .frame(width: 22, height: 11)
-                .offset(x: 16, y: 0)
-            Text(text)
-                .font(.system(size: 8.5, weight: .heavy, design: .rounded))
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-                .frame(width: 19, height: 11)
-                .offset(x: 17.5, y: 0)
+                .frame(width: 21, height: 21 * CloudShape.aspect)
+            Text(percent.map { "\($0)%" } ?? "--")
+                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .fixedSize()
         }
-        .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
+        .padding(.horizontal, 1)
+        .frame(height: Self.height)
+        .foregroundStyle(.black)
         .compositingGroup()
     }
 }
@@ -154,18 +142,20 @@ public struct MenuBarMark: View {
 @MainActor
 public enum MenuBarIcon {
     private static var cache: [String: NSImage] = [:]
+    private static let scale: CGFloat = 3
 
     public static func image(percent: Int?, level: UsageLevel) -> NSImage {
-        let text = percent.map { "\($0)%" } ?? "--"
         let mood = MascotMood(level: level)
-        let key = "\(text)-\(mood)"
+        let key = "\(percent.map(String.init) ?? "--")-\(mood)"
         if let cached = cache[key] { return cached }
 
-        let renderer = ImageRenderer(content: MenuBarMark(text: text, mood: mood))
-        renderer.scale = 3
+        let renderer = ImageRenderer(content: MenuBarMark(percent: percent, mood: mood))
+        renderer.scale = scale
         let image: NSImage
         if let cg = renderer.cgImage {
-            image = NSImage(cgImage: cg, size: MenuBarMark.size)
+            // Width follows the text ("5%" vs "100%"), so the status item hugs the artwork.
+            image = NSImage(cgImage: cg, size: CGSize(width: CGFloat(cg.width) / scale,
+                                                      height: CGFloat(cg.height) / scale))
         } else {
             image = NSImage(systemSymbolName: "cloud", accessibilityDescription: "Usage") ?? NSImage()
         }
