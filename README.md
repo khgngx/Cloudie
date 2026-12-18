@@ -80,10 +80,12 @@ Cloudie only reads. It never refreshes tokens, changes settings, or spends quota
 
 **Claude Code**
 1. Reads the OAuth token that Claude Code stores in your login Keychain
-   (item `Claude Code-credentials`).
+   (item `Claude Code-credentials`) through `/usr/bin/security`, the same tool Claude Code
+   uses to write it.
 2. Calls `GET https://api.anthropic.com/api/oauth/usage` with that token.
 
-The first time, macOS asks whether Cloudie may read that Keychain item. Choose **Always Allow**.
+Because the item already trusts `security`, macOS doesn't ask for your password, not even when
+Claude Code refreshes its token and rewrites the item.
 
 **Antigravity**
 1. Finds the running Antigravity language server through its discovery file in
@@ -113,13 +115,13 @@ cp -R build/Cloudie.app /Applications/
 open /Applications/Cloudie.app
 ```
 
-### Stop the Keychain prompt after every rebuild (optional)
+### Stable signing (optional)
 
-An ad-hoc signed app gets a new identity on every build, so macOS asks for the Keychain item
-again each time. To avoid that, create a self-signed **Code Signing** certificate named
-`Cloudie Local Signing` in your login keychain (Keychain Access → Certificate Assistant →
-Create a Certificate). `build-app.sh` signs with it when it exists, and falls back to ad-hoc
-signing when it doesn't. To use another identity, set `CLOUDIE_SIGN_IDENTITY`.
+An ad-hoc signed app gets a new identity on every build. To keep one identity across builds,
+create a self-signed **Code Signing** certificate named `Cloudie Local Signing` in your login
+keychain (Keychain Access → Certificate Assistant → Create a Certificate). `build-app.sh` signs
+with it when it exists, and falls back to ad-hoc signing when it doesn't. To use another
+identity, set `CLOUDIE_SIGN_IDENTITY`.
 
 This only helps on your own Mac. Sharing the app with others needs a Developer ID certificate
 and notarization.
