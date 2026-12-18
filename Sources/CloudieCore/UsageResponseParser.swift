@@ -58,6 +58,8 @@ enum ISODate {
 
 public enum UsageError: LocalizedError, Equatable {
     case noCredentials
+    /// Reading Claude Code's Keychain item failed for a reason other than it being missing.
+    case keychain(String)
     case tokenExpired
     case unauthorized
     case http(Int)
@@ -70,6 +72,8 @@ public enum UsageError: LocalizedError, Equatable {
         switch self {
         case .appNotRunning(let app):
             return "\(app) is not running. Open it to see its quota."
+        case .keychain(let detail):
+            return "Couldn't read Claude Code's sign-in from the Keychain (\(detail))."
         case .noCredentials:
             return "No Claude Code sign-in found. Sign in to Claude Code first."
         case .tokenExpired:

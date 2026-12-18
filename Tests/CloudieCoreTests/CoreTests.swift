@@ -69,3 +69,45 @@ final class CredentialsTests: XCTestCase {
         XCTAssertThrowsError(try ClaudeCredentials.parse(Data("{\"claudeAiOauth\":{\"accessToken\":\"\"}}".utf8)))
     }
 }
+
+final class SecurityToolCredentialStoreTests: XCTestCase {
+    private func store(status: Int32, output: String) -> SecurityToolCredentialStore {
+        SecurityToolCredentialStore { executable, arguments in
+            XCTAssertEqual(executable.path, "/usr/bin/security")
+            XCTAssertEqual(arguments, ["find-generic-password", "-s", "Claude Code-credentials", "-w"])
+            return (status, Data(output.utf8))
+        }
+    }
+
+    func testReadsTokenFromToolOutput() throws {
+        // `security -w` ends its output with a newline.
+        let creds = try store(status: 0, output: "{\"claudeAiOauth\":{\"accessToken\":\"t\"}}\n").load()
+        XCTAssertEqual(creds.accessToken, "t")
+    }
+
+    func testMissingItemMeansNoCredentials() {
+        XCTAssertThrowsError(try store(status: 44, output: "").load()) {
+            XCTAssertEqual($0 as? UsageError, .noCredentials)
+        }
+    }
+
+    func testOtherFailuresAreKeychainErrors() {
+        XCTAssertThrowsError(try store(status: 51, output: "").load()) {
+            XCTAssertEqual($0 as? UsageError, .keychain("security exited with status 51"))
+        }
+    }
+
+    func testRunProcessReturnsStatusAndOutput() throws {
+        let result = try SecurityToolCredentialStore.runProcess(
+            URL(fileURLWithPath: "/bin/sh"), ["-c", "printf hi; exit 3"], timeout: 5)
+        XCTAssertEqual(result.status, 3)
+        XCTAssertEqual(String(decoding: result.output, as: UTF8.self), "hi")
+    }
+
+    func testRunProcessTimesOut() {
+        XCTAssertThrowsError(try SecurityToolCredentialStore.runProcess(
+            URL(fileURLWithPath: "/bin/sleep"), ["5"], timeout: 0.2)) {
+            XCTAssertEqual($0 as? UsageError, .keychain("timed out reading the Keychain"))
+        }
+    }
+}

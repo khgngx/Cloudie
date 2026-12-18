@@ -32,24 +32,66 @@ public protocol CredentialStore: Sendable {
     func load() throws -> ClaudeCredentials
 }
 
-/// Reads Claude Code's own Keychain item. macOS shows an access prompt the first time;
-/// we only ever READ. We never refresh the token: refreshing here could rotate the refresh
+/// Runs a command and returns its exit status and standard output.
+public typealias CommandRunner = @Sendable (_ executable: URL, _ arguments: [String]) throws -> (status: Int32, output: Data)
+
+/// Reads Claude Code's own Keychain item through `/usr/bin/security`, the same tool Claude Code
+/// uses to write it.
+///
+/// Why not `SecItemCopyMatching`: Claude Code rewrites the item with `security
+/// add-generic-password` whenever it refreshes its token, and that drops any "Always Allow"
+/// granted to Cloudie, so macOS asked for the password again every few hours. The item always
+/// trusts `security` (it is the tool that created it), so reading through it never prompts.
+///
+/// We only ever READ. We never refresh the token: refreshing here could rotate the refresh
 /// token and sign Claude Code out. Claude Code itself keeps the access token fresh.
-public struct KeychainCredentialStore: CredentialStore {
-    public init() {}
+public struct SecurityToolCredentialStore: CredentialStore {
+    static let tool = URL(fileURLWithPath: "/usr/bin/security")
+    static let arguments = ["find-generic-password", "-s", "Claude Code-credentials", "-w"]
+    /// `security` exits with this when no item matches.
+    static let itemNotFound: Int32 = 44
+
+    private let run: CommandRunner
+
+    public init(run: @escaping CommandRunner = { try SecurityToolCredentialStore.runProcess($0, $1) }) {
+        self.run = run
+    }
 
     public func load() throws -> ClaudeCredentials {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "Claude Code-credentials",
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
-        ]
-        var result: AnyObject?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess, let data = result as? Data else {
-            throw UsageError.noCredentials
+        let (status, output) = try run(Self.tool, Self.arguments)
+        switch status {
+        case 0: return try ClaudeCredentials.parse(output)
+        case Self.itemNotFound: throw UsageError.noCredentials
+        default: throw UsageError.keychain("security exited with status \(status)")
         }
-        return try ClaudeCredentials.parse(data)
+    }
+
+    /// Runs the tool with a fixed argument list (no shell), and gives up after `timeout` so a
+    /// stuck Keychain never blocks a refresh for good.
+    public static func runProcess(_ executable: URL, _ arguments: [String]) throws -> (status: Int32, output: Data) {
+        try runProcess(executable, arguments, timeout: 15)
+    }
+
+    static func runProcess(_ executable: URL, _ arguments: [String],
+                           timeout: TimeInterval) throws -> (status: Int32, output: Data) {
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = arguments
+        let stdout = Pipe()
+        process.standardOutput = stdout
+        process.standardError = FileHandle.nullDevice
+        let finished = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in finished.signal() }
+        do {
+            try process.run()
+        } catch {
+            throw UsageError.keychain("could not run \(executable.path): \(error.localizedDescription)")
+        }
+        // The item is a few KB, well under the pipe buffer, so waiting before reading is safe.
+        guard finished.wait(timeout: .now() + timeout) == .success else {
+            process.terminate()
+            throw UsageError.keychain("timed out reading the Keychain")
+        }
+        return (process.terminationStatus, stdout.fileHandleForReading.readDataToEndOfFile())
     }
 }

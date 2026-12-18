@@ -6,7 +6,7 @@ public struct OAuthUsageProvider: UsageProvider {
     private let session: URLSession
     private let endpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
 
-    public init(credentials: CredentialStore = KeychainCredentialStore(), session: URLSession = .shared) {
+    public init(credentials: CredentialStore = SecurityToolCredentialStore(), session: URLSession = .shared) {
         self.credentials = credentials
         self.session = session
     }
