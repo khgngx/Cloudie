@@ -84,10 +84,12 @@ struct FaceShape: Shape {
             path.move(to: pt(0.464, 0.508))
             path.addQuadCurve(to: pt(0.644, 0.396), control: pt(0.600, 0.545))
         case .neutral:
-            path.move(to: pt(0.470, 0.478)); path.addLine(to: pt(0.630, 0.460))
+            // Flat, slightly tilted line: "hmm, that's a lot".
+            path.move(to: pt(0.455, 0.470)); path.addLine(to: pt(0.640, 0.452))
         case .worried:
-            path.addEllipse(in: CGRect(x: rect.minX + 0.515 * s, y: rect.minY + 0.440 * s,
-                                       width: 0.07 * s, height: 0.065 * s))
+            // Small open mouth: "almost out".
+            path.addEllipse(in: CGRect(x: rect.minX + 0.500 * s, y: rect.minY + 0.420 * s,
+                                       width: 0.095 * s, height: 0.090 * s))
         }
         return path
     }
@@ -140,8 +142,12 @@ struct MascotGlyph: View {
             let w = geo.size.width
             ZStack {
                 MenuBarCloudShape().fill(.black)
+                // At 21pt the face drawn at app-icon scale is too small to tell the moods apart,
+                // so enlarge it and centre it on the cloud's body.
                 FaceShape(mood: mood)
-                    .stroke(.black, style: StrokeStyle(lineWidth: w * 0.055, lineCap: .round, lineJoin: .round))
+                    .stroke(.black, style: StrokeStyle(lineWidth: w * 0.05, lineCap: .round, lineJoin: .round))
+                    .scaleEffect(1.35, anchor: UnitPoint(x: 0.52, y: 0.55))
+                    .offset(x: -w * 0.02, y: w * 0.045)
                     .blendMode(.destinationOut)
             }
             .compositingGroup()
