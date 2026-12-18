@@ -15,9 +15,40 @@ public enum MascotMood: Equatable, Sendable {
     }
 }
 
-/// Cloud silhouette (union of circles on a rounded base). Draw it in a frame with aspect 1 : 0.72.
+/// Cloud silhouette traced from the brand kit's primary app icon: a big lobe right of centre,
+/// a smaller lobe up-left, side lobes left and right, and three soft bumps along the bottom.
+/// A union of circles over a filler rect that stays inside them, so the outline has no kinks.
+/// Draw it in a frame with aspect 1 : 0.77 (width : height).
 struct CloudShape: Shape {
-    static let aspect: CGFloat = 0.72
+    static let aspect: CGFloat = 0.77
+
+    /// Lobes as (centre x, centre y, radius), in units of the frame width.
+    static let lobes: [(CGFloat, CGFloat, CGFloat)] = [
+        (0.58, 0.255, 0.255),  // big top lobe
+        (0.27, 0.265, 0.150),  // upper left
+        (0.15, 0.500, 0.150),  // left
+        (0.83, 0.420, 0.170),  // right
+        (0.32, 0.605, 0.160),  // bottom left
+        (0.55, 0.620, 0.150),  // bottom middle
+        (0.79, 0.570, 0.140),  // bottom right
+    ]
+
+    func path(in rect: CGRect) -> Path {
+        let s = rect.width
+        var path = Path()
+        for (cx, cy, r) in Self.lobes {
+            path.addEllipse(in: CGRect(x: rect.minX + (cx - r) * s, y: rect.minY + (cy - r) * s,
+                                       width: 2 * r * s, height: 2 * r * s))
+        }
+        path.addRect(CGRect(x: rect.minX + 0.15 * s, y: rect.minY + 0.30 * s, width: 0.68 * s, height: 0.32 * s))
+        return path
+    }
+}
+
+/// Simpler silhouette for the menu bar, like the brand kit's menu bar icon: four lobes on a
+/// flat, rounded base. The bottom bumps of CloudShape turn into noise at 21pt.
+struct MenuBarCloudShape: Shape {
+    static let aspect: CGFloat = 0.74
 
     func path(in rect: CGRect) -> Path {
         let s = rect.width
@@ -25,17 +56,18 @@ struct CloudShape: Shape {
             CGRect(x: rect.minX + (cx - r) * s, y: rect.minY + (cy - r) * s, width: 2 * r * s, height: 2 * r * s)
         }
         var path = Path()
-        path.addEllipse(in: circle(0.27, 0.46, 0.20))
-        path.addEllipse(in: circle(0.50, 0.33, 0.28))
-        path.addEllipse(in: circle(0.74, 0.45, 0.21))
-        path.addRoundedRect(
-            in: CGRect(x: rect.minX + 0.06 * s, y: rect.minY + 0.40 * s, width: 0.88 * s, height: 0.30 * s),
-            cornerSize: CGSize(width: 0.15 * s, height: 0.15 * s))
+        path.addEllipse(in: circle(0.17, 0.57, 0.17))
+        path.addEllipse(in: circle(0.31, 0.31, 0.17))
+        path.addEllipse(in: circle(0.54, 0.28, 0.28))
+        path.addEllipse(in: circle(0.79, 0.535, 0.205))
+        path.addRect(CGRect(x: rect.minX + 0.17 * s, y: rect.minY + 0.42 * s, width: 0.62 * s, height: 0.32 * s))
         return path
     }
 }
 
-/// Eyes and mouth as one open path; stroke it with a round cap.
+/// Eyes and mouth as one open path; stroke it with a round cap. Matches the brand kit: two
+/// short strokes leaning slightly right, and a lopsided smile that starts under the right eye
+/// and hooks up to the right.
 struct FaceShape: Shape {
     let mood: MascotMood
 
@@ -45,17 +77,17 @@ struct FaceShape: Shape {
             CGPoint(x: rect.minX + x * s, y: rect.minY + y * s)
         }
         var path = Path()
-        // Slightly slanted eyes.
-        path.move(to: pt(0.395, 0.355)); path.addLine(to: pt(0.403, 0.415))
-        path.move(to: pt(0.555, 0.355)); path.addLine(to: pt(0.563, 0.415))
+        path.move(to: pt(0.388, 0.305)); path.addLine(to: pt(0.382, 0.368))
+        path.move(to: pt(0.505, 0.303)); path.addLine(to: pt(0.499, 0.366))
         switch mood {
         case .happy:
-            path.move(to: pt(0.44, 0.515))
-            path.addQuadCurve(to: pt(0.60, 0.495), control: pt(0.52, 0.60))
+            path.move(to: pt(0.464, 0.508))
+            path.addQuadCurve(to: pt(0.644, 0.396), control: pt(0.600, 0.545))
         case .neutral:
-            path.move(to: pt(0.44, 0.535)); path.addLine(to: pt(0.59, 0.535))
+            path.move(to: pt(0.470, 0.478)); path.addLine(to: pt(0.630, 0.460))
         case .worried:
-            path.addEllipse(in: CGRect(x: rect.minX + 0.47 * s, y: rect.minY + 0.51 * s, width: 0.07 * s, height: 0.06 * s))
+            path.addEllipse(in: CGRect(x: rect.minX + 0.515 * s, y: rect.minY + 0.440 * s,
+                                       width: 0.07 * s, height: 0.065 * s))
         }
         return path
     }
@@ -67,10 +99,13 @@ public struct MascotView: View {
     let faceColor: Color
     let fill: LinearGradient
 
+    /// Cool grey-blue where a puff turns away from the light.
+    static let rim = Color(red: 0.80, green: 0.89, blue: 0.94)
+
     public init(mood: MascotMood = .happy,
-                faceColor: Color = Color(red: 0.13, green: 0.24, blue: 0.42),
+                faceColor: Color = Color(red: 0.17, green: 0.24, blue: 0.32),
                 fill: LinearGradient = LinearGradient(
-                    colors: [.white, Color(red: 0.84, green: 0.92, blue: 0.99)],
+                    colors: [.white, .white, Color(red: 0.92, green: 0.96, blue: 0.99)],
                     startPoint: .top, endPoint: .bottom)) {
         self.mood = mood
         self.faceColor = faceColor
@@ -81,10 +116,16 @@ public struct MascotView: View {
         GeometryReader { geo in
             let w = geo.size.width
             ZStack {
-                CloudShape().fill(fill)
+                // Inner shadows follow only the outer silhouette (a stroke would also trace where
+                // the lobe circles overlap). A soft rim all round plus a stronger one underneath
+                // makes the cloud look puffy and lit from above, like the brand kit.
+                CloudShape().fill(
+                    fill.shadow(.inner(color: Self.rim, radius: w * 0.025))
+                        .shadow(.inner(color: Self.rim, radius: w * 0.04, x: 0, y: -w * 0.035)))
                 FaceShape(mood: mood)
-                    .stroke(faceColor, style: StrokeStyle(lineWidth: w * 0.042, lineCap: .round, lineJoin: .round))
+                    .stroke(faceColor, style: StrokeStyle(lineWidth: w * 0.032, lineCap: .round, lineJoin: .round))
             }
+            .clipShape(CloudShape())
         }
         .aspectRatio(1 / CloudShape.aspect, contentMode: .fit)
     }
@@ -98,14 +139,14 @@ struct MascotGlyph: View {
         GeometryReader { geo in
             let w = geo.size.width
             ZStack {
-                CloudShape().fill(.black)
+                MenuBarCloudShape().fill(.black)
                 FaceShape(mood: mood)
                     .stroke(.black, style: StrokeStyle(lineWidth: w * 0.055, lineCap: .round, lineJoin: .round))
                     .blendMode(.destinationOut)
             }
             .compositingGroup()
         }
-        .aspectRatio(1 / CloudShape.aspect, contentMode: .fit)
+        .aspectRatio(1 / MenuBarCloudShape.aspect, contentMode: .fit)
     }
 }
 
@@ -125,7 +166,7 @@ public struct MenuBarMark: View {
     public var body: some View {
         HStack(spacing: 3) {
             MascotGlyph(mood: mood)
-                .frame(width: 21, height: 21 * CloudShape.aspect)
+                .frame(width: 21, height: 21 * MenuBarCloudShape.aspect)
             Text(percent.map { "\($0)%" } ?? "--")
                 .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                 .monospacedDigit()

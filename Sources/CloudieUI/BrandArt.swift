@@ -3,8 +3,9 @@ import CloudieCore
 
 /// Brand palette shared by the app icon, stamp and brand kit.
 enum Brand {
-    static let skyTop = Color(red: 0.46, green: 0.88, blue: 0.97)
-    static let skyBottom = Color(red: 0.25, green: 0.62, blue: 0.98)
+    // Sampled from the brand kit's primary app icon.
+    static let skyTop = Color(red: 0.47, green: 0.91, blue: 0.95)
+    static let skyBottom = Color(red: 0.29, green: 0.68, blue: 0.98)
     static let navyTop = Color(red: 0.14, green: 0.30, blue: 0.52)
     static let navyBottom = Color(red: 0.05, green: 0.13, blue: 0.30)
 }
@@ -23,16 +24,23 @@ public struct AppIconArt: View {
                                      startPoint: .topLeading, endPoint: .bottomTrailing))
                 .frame(width: tile, height: tile)
                 .overlay(
-                    shape.fill(LinearGradient(colors: [.white.opacity(0.28), .clear],
+                    shape.fill(LinearGradient(colors: [.white.opacity(0.12), .clear],
                                               startPoint: .top, endPoint: .center))
                         .frame(width: tile, height: tile))
                 .overlay(shape.strokeBorder(.white.opacity(dark ? 0.12 : 0.30), lineWidth: 3)
                             .frame(width: tile, height: tile))
-                .shadow(color: .black.opacity(0.28), radius: 26, y: 16)
-            MascotView(faceColor: dark ? Brand.navyBottom : Color(red: 0.13, green: 0.24, blue: 0.42))
-                .frame(width: 560)
-                .shadow(color: (dark ? Color.black : Brand.skyBottom).opacity(0.45), radius: 30, y: 18)
-                .offset(y: -6)
+                .shadow(color: .black.opacity(0.18), radius: 22, y: 12)
+            // The brand kit's cloud spans about three quarters of the tile. The drop shadow comes
+            // from the silhouette alone, so the face casts no halo onto the cloud.
+            let cloud = CGSize(width: 625, height: 625 * CloudShape.aspect)
+            CloudShape()
+                .fill(.white)
+                .frame(width: cloud.width, height: cloud.height)
+                .shadow(color: (dark ? Color.black : Color(red: 0.10, green: 0.35, blue: 0.65)).opacity(0.35), radius: 28, y: 20)
+                .offset(y: 2)
+            MascotView(faceColor: dark ? Brand.navyBottom : Color(red: 0.17, green: 0.24, blue: 0.32))
+                .frame(width: cloud.width, height: cloud.height)
+                .offset(y: 2)
         }
         .frame(width: 1024, height: 1024)
     }
