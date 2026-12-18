@@ -1,96 +1,236 @@
 <a id="readme-top"></a>
 
-[![Contributors][contributors-shield]][contributors-url]
-[![Forks][forks-shield]][forks-url]
-[![Stargazers][stars-shield]][stars-url]
-[![Issues][issues-shield]][issues-url]
-
-<br />
 <div align="center">
-  <a href="https://github.com/khgngx/Cloudie">
-    <img src="Brand/AppIcon-1024.png" alt="Cloudie logo" width="120" height="120">
-  </a>
+  <img src="Brand/AppIcon-1024.png" alt="Cloudie app icon" width="128" height="128">
 
-<h3 align="center">Cloudie</h3>
+  <h1>Cloudie</h1>
 
-  <p align="center">
-    A cloud mascot in your macOS menu bar whose mood follows how much quota you've used.
-    <br />
-    <a href="https://github.com/khgngx/Cloudie"><strong>Explore the docs »</strong></a>
-    <br />
-    <br />
-    <a href="https://github.com/khgngx/Cloudie/issues/new?labels=bug">Report Bug</a>
+  <p><strong>Your cloud companion. Made for Mac.</strong></p>
+
+  <p>
+    A small cloud in your macOS menu bar that shows how much of your AI coding quota is used,
+    and when it resets.
+  </p>
+
+  <p>
+    <img src="https://img.shields.io/badge/macOS-13%2B-0F172A?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+">
+    <img src="https://img.shields.io/badge/Swift-5.9-1D4ED8?style=flat-square&logo=swift&logoColor=white" alt="Swift 5.9">
+    <img src="https://img.shields.io/badge/SwiftUI-native-38BDF8?style=flat-square" alt="SwiftUI">
+  </p>
+
+  <p>
+    <a href="https://github.com/khgngx/Cloudie/issues/new?labels=bug">Report a bug</a>
     &middot;
-    <a href="https://github.com/khgngx/Cloudie/issues/new?labels=enhancement">Request Feature</a>
+    <a href="https://github.com/khgngx/Cloudie/issues/new?labels=enhancement">Request a feature</a>
   </p>
 </div>
 
 <details>
-  <summary>Table of Contents</summary>
+  <summary>Contents</summary>
   <ol>
-    <li><a href="#about-the-project">About The Project</a></li>
-    <li><a href="#built-with">Built With</a></li>
-    <li><a href="#getting-started">Getting Started</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how-it-reads-your-usage">How it reads your usage</a></li>
+    <li><a href="#getting-started">Getting started</a></li>
     <li><a href="#usage">Usage</a></li>
+    <li><a href="#development">Development</a></li>
+    <li><a href="#brand">Brand</a></li>
     <li><a href="#roadmap">Roadmap</a></li>
     <li><a href="#contributing">Contributing</a></li>
     <li><a href="#contact">Contact</a></li>
   </ol>
 </details>
 
-## About The Project
+## About
 
-![Cloudie Brand Kit](Brand/BrandKit.png)
+![Cloudie brand kit](Brand/BrandKit.png)
 
-Cloudie lives in your menu bar and shows your AI usage quota at a glance (Claude, Antigravity). The cloud's face changes with usage: on track, high, near limit.
+Cloudie is a menu-bar-only app: it has no Dock icon and no main window. The menu bar shows the
+cloud mascot and the percent used of your fullest quota window. Click it to see every window,
+its reset time, and switch between providers.
+
+The cloud's face follows usage:
+
+| Face | Mood | Used |
+|---|---|---|
+| Smile | On track | below 75% |
+| Flat mouth | High | 75–89% |
+| Open mouth | Near limit | 90% and up |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-### Built With
+## Features
 
-* [![Swift][Swift-badge]][Swift-url]
-* [![SwiftUI][SwiftUI-badge]][SwiftUI-url]
+- **Claude Code**: 5-hour session and weekly usage, with reset countdowns.
+- **Antigravity**: 5-hour and weekly quotas for each model family (Gemini, Claude / GPT), on
+  separate pages.
+- **Menu bar icon**: cloud plus percent, drawn as a template image so it follows light and dark
+  menu bars.
+- **Popover**: opens like the Wi-Fi menu and closes when you click outside, switch apps or
+  spaces, press Esc, or click the icon again.
+- **Navigation**: a segmented switcher between providers. Swipe on the trackpad or press ← / →
+  to turn pages, then move to the next provider.
+- **Auto refresh**: refreshes on a timer and right after a window resets.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## Getting Started
+## How it reads your usage
+
+Cloudie only reads. It never refreshes tokens, changes settings, or spends quota.
+
+**Claude Code**
+1. Reads the OAuth token that Claude Code stores in your login Keychain
+   (item `Claude Code-credentials`).
+2. Calls `GET https://api.anthropic.com/api/oauth/usage` with that token.
+
+The first time, macOS asks whether Cloudie may read that Keychain item. Choose **Always Allow**.
+
+**Antigravity**
+1. Finds the running Antigravity language server through its discovery file in
+   `~/.gemini/antigravity/daemon/`.
+2. Calls `RetrieveUserQuotaSummary` on `127.0.0.1`, the same local server the Antigravity app
+   uses.
+
+If Antigravity is not running, Cloudie says so and shows no numbers.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Getting started
 
 ### Prerequisites
 
-* macOS 13+
-* Xcode / Swift 5.9+
+- macOS 13 or later
+- Swift 5.9 or later (Xcode or the Command Line Tools)
+- Claude Code signed in, and/or Antigravity installed
 
-### Installation
+### Build and install
 
-1. Clone the repo
-   ```sh
-   git clone https://github.com/khgngx/Cloudie.git
-   ```
-2. Build the app bundle
-   ```sh
-   ./Scripts/build-app.sh
-   ```
-3. Open `build/Cloudie.app`
+```sh
+git clone https://github.com/khgngx/Cloudie.git
+cd Cloudie
+./Scripts/build-app.sh
+cp -R build/Cloudie.app /Applications/
+open /Applications/Cloudie.app
+```
+
+### Stop the Keychain prompt after every rebuild (optional)
+
+An ad-hoc signed app gets a new identity on every build, so macOS asks for the Keychain item
+again each time. To avoid that, create a self-signed **Code Signing** certificate named
+`Cloudie Local Signing` in your login keychain (Keychain Access → Certificate Assistant →
+Create a Certificate). `build-app.sh` signs with it when it exists, and falls back to ad-hoc
+signing when it doesn't. To use another identity, set `CLOUDIE_SIGN_IDENTITY`.
+
+This only helps on your own Mac. Sharing the app with others needs a Developer ID certificate
+and notarization.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Usage
 
-Click the cloud in the menu bar to open the usage popover and see remaining quota and reset countdowns per provider.
+| Action | How |
+|---|---|
+| Open or close the panel | Click the cloud in the menu bar |
+| Switch provider | Click Claude / Antigravity in the switcher |
+| Next or previous page | Swipe left or right on the trackpad, or press → / ← |
+| Refresh now | **Refresh** in the footer |
+| Quit | **Quit** in the footer |
 
-Run tests:
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Development
+
+```text
+Sources/
+  CloudieCore/    Providers, response parsing, usage model, popover and refresh logic (no UI)
+  CloudieUI/      SwiftUI views, the mascot, the menu bar icon, brand artwork
+  Cloudie/        App entry point, status item and panel
+  PreviewRender/  Renders the brand kit and UI previews to PNG
+Tests/
+  CloudieCoreTests/
+  CloudieUITests/
+Scripts/
+  build-app.sh    Builds and signs build/Cloudie.app
+  make-icon.sh    Builds Resources/AppIcon.icns from Brand/AppIcon-1024.png
+Brand/            Rendered app icons and brand kit
+```
+
+Run the tests:
+
 ```sh
 swift test
 ```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+## Brand
+
+Cloudie is a friendly cloud with a lopsided smile: light, calm, and always there when you look
+up at the menu bar.
+
+**Values**: Lightweight · Always on · Native Mac · Delightful
+
+### Logo
+
+| Asset | Use |
+|---|---|
+| App icon | Blue squircle tile with the white 3D cloud; Dock, Finder, About |
+| Icon mark | The cloud alone; stickers, avatars, small spaces |
+| Menu bar icon | Flat one-colour cloud plus the percent; a template image macOS tints for light and dark menu bars |
+| Wordmark | "Cloudie" in deep navy with a small cyan sparkle over the i |
+
+Give the logo clear space of at least half the cloud's height, and don't recolour, stretch or
+add effects to the cloud.
+
+### Colour
+
+| Name | Hex | Use |
+|---|---|---|
+| Sky Blue | `#38BDF8` | Primary brand colour, app icon tile |
+| Cyan Glow | `#06B6D4` | Highlights, sparkles |
+| Royal Blue | `#1D4ED8` | Links, accents |
+| Deep Navy | `#0F172A` | Wordmark, dark mode tile |
+| Charcoal | `#1E293B` | Body text, the mascot's face |
+| Soft White | `#F8FAFC` | Backgrounds, the cloud |
+
+In the app, Claude uses an orange gradient and Antigravity a blue one, so the two providers
+are easy to tell apart.
+
+### Typography
+
+Rounded, bold sans-serif for headings and the wordmark. The app uses SF Pro Rounded (the
+system's `.rounded` design), so it matches macOS without bundling fonts.
+
+### Mascot moods
+
+The same cloud appears everywhere; only its mouth changes with usage (see [About](#about)).
+
+### Artwork in code
+
+All artwork is drawn in code (`Sources/CloudieUI/Mascot.swift` and `BrandArt.swift`), so the
+app icon, the menu bar icon and the brand kit share one cloud shape and one face. The menu bar
+uses a simpler, flat-bottomed cloud (`MenuBarCloudShape`) so it stays crisp at 21pt.
+
+To regenerate the images and the app icon after changing the artwork:
+
+```sh
+swift run PreviewRender /tmp/cloudie-renders
+cp /tmp/cloudie-renders/{AppIcon-1024,AppIcon-dark-1024,BrandKit,mascot-stamp}.png Brand/
+./Scripts/make-icon.sh
+```
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## Roadmap
 
-- [x] Menu bar mascot with 3 moods
-- [x] Usage popover
+- [x] Menu bar mascot with three moods
+- [x] Claude Code session and weekly usage
+- [x] Antigravity 5-hour and weekly quotas per model family
+- [x] Swipe and keyboard navigation
 - [ ] More providers
 - [ ] Notarized releases
+- [ ] Landing page with a download
+- [ ] Widget gallery
 
 See the [open issues](https://github.com/khgngx/Cloudie/issues) for more.
 
@@ -98,31 +238,17 @@ See the [open issues](https://github.com/khgngx/Cloudie/issues) for more.
 
 ## Contributing
 
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+1. Fork the project.
+2. Create a branch (`git checkout -b feature/my-change`).
+3. Commit using [Conventional Commits](https://www.conventionalcommits.org/) (`feat: …`, `fix: …`).
+4. Push the branch and open a pull request.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Contact
 
-Nguyen Van Khang - [@khgngx](https://github.com/khgngx)
+Nguyen Van Khang – [@khgngx](https://github.com/khgngx)
 
-Project Link: [https://github.com/khgngx/Cloudie](https://github.com/khgngx/Cloudie)
+Project: [github.com/khgngx/Cloudie](https://github.com/khgngx/Cloudie)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-[contributors-shield]: https://img.shields.io/github/contributors/khgngx/Cloudie.svg?style=for-the-badge
-[contributors-url]: https://github.com/khgngx/Cloudie/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/khgngx/Cloudie.svg?style=for-the-badge
-[forks-url]: https://github.com/khgngx/Cloudie/network/members
-[stars-shield]: https://img.shields.io/github/stars/khgngx/Cloudie.svg?style=for-the-badge
-[stars-url]: https://github.com/khgngx/Cloudie/stargazers
-[issues-shield]: https://img.shields.io/github/issues/khgngx/Cloudie.svg?style=for-the-badge
-[issues-url]: https://github.com/khgngx/Cloudie/issues
-[Swift-badge]: https://img.shields.io/badge/Swift-F05138?style=for-the-badge&logo=swift&logoColor=white
-[Swift-url]: https://swift.org
-[SwiftUI-badge]: https://img.shields.io/badge/SwiftUI-0A84FF?style=for-the-badge&logo=swift&logoColor=white
-[SwiftUI-url]: https://developer.apple.com/xcode/swiftui/
