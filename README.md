@@ -76,13 +76,16 @@ The cloud's face follows usage:
 
 ## How it reads your usage
 
-Cloudie only reads. It never refreshes tokens, changes settings, or spends quota.
+Cloudie never changes settings, spends quota, or uses your refresh token itself.
 
 **Claude Code**
 1. Reads the OAuth token that Claude Code stores in your login Keychain
    (item `Claude Code-credentials`) through `/usr/bin/security`, the same tool Claude Code
    uses to write it.
 2. Calls `GET https://api.anthropic.com/api/oauth/usage` with that token.
+
+The token lasts about 8 hours. When it has expired, Cloudie runs `claude -p "/usage"` in the
+background so Claude Code renews its own sign-in. That is a local command: it calls no model.
 
 Because the item already trusts `security`, macOS doesn't ask for your password, not even when
 Claude Code refreshes its token and rewrites the item.

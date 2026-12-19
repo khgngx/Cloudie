@@ -77,7 +77,7 @@ public enum UsageError: LocalizedError, Equatable {
         case .noCredentials:
             return "No Claude Code sign-in found. Sign in to Claude Code first."
         case .tokenExpired:
-            return "Claude Code sign-in expired. Open Claude Code once to refresh it, then press Refresh."
+            return "Claude Code sign-in expired and couldn't be renewed. Run \"claude\" in Terminal, type /login, then press Refresh."
         case .unauthorized:
             return "Usage request was rejected (401). Open Claude Code to refresh sign-in."
         case .http(let code):

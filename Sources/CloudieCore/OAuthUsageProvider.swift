@@ -3,17 +3,30 @@ import Foundation
 /// Real usage numbers from the (undocumented) Claude OAuth usage endpoint.
 public struct OAuthUsageProvider: UsageProvider {
     private let credentials: CredentialStore
+    private let refreshSignIn: @Sendable () async -> Void
     private let session: URLSession
     private let endpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
 
-    public init(credentials: CredentialStore = SecurityToolCredentialStore(), session: URLSession = .shared) {
+    public init(credentials: CredentialStore = SecurityToolCredentialStore(),
+                refreshSignIn: @escaping @Sendable () async -> Void = { await ClaudeSignInRefresher().refresh() },
+                session: URLSession = .shared) {
         self.credentials = credentials
+        self.refreshSignIn = refreshSignIn
         self.session = session
     }
 
+    /// The stored token, after giving Claude Code one chance to renew an expired one.
+    func validCredentials() async throws -> ClaudeCredentials {
+        let stored = try credentials.load()
+        guard stored.isExpired() else { return stored }
+        await refreshSignIn()
+        let renewed = try credentials.load()
+        if renewed.isExpired() { throw UsageError.tokenExpired }
+        return renewed
+    }
+
     public func fetch() async throws -> UsageSnapshot {
-        let creds = try credentials.load()
-        if creds.isExpired() { throw UsageError.tokenExpired }
+        let creds = try await validCredentials()
 
         var request = URLRequest(url: endpoint, timeoutInterval: 15)
         request.setValue("Bearer \(creds.accessToken)", forHTTPHeaderField: "Authorization")

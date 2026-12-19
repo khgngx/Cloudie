@@ -73,10 +73,14 @@ public struct SecurityToolCredentialStore: CredentialStore {
     }
 
     static func runProcess(_ executable: URL, _ arguments: [String],
-                           timeout: TimeInterval) throws -> (status: Int32, output: Data) {
+                           timeout: TimeInterval, environment: [String: String]? = nil,
+                           directory: URL? = nil) throws -> (status: Int32, output: Data) {
         let process = Process()
         process.executableURL = executable
         process.arguments = arguments
+        if let environment { process.environment = environment }
+        if let directory { process.currentDirectoryURL = directory }
+        process.standardInput = FileHandle.nullDevice
         let stdout = Pipe()
         process.standardOutput = stdout
         process.standardError = FileHandle.nullDevice
@@ -87,7 +91,7 @@ public struct SecurityToolCredentialStore: CredentialStore {
         } catch {
             throw UsageError.keychain("could not run \(executable.path): \(error.localizedDescription)")
         }
-        // The item is a few KB, well under the pipe buffer, so waiting before reading is safe.
+        // Both tools print a few KB, well under the pipe buffer, so waiting before reading is safe.
         guard finished.wait(timeout: .now() + timeout) == .success else {
             process.terminate()
             throw UsageError.keychain("timed out reading the Keychain")
