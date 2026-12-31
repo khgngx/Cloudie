@@ -250,10 +250,28 @@ See the [open issues](https://github.com/khgngx/Cloudie/issues) for more.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## Contact
+## Contact / Liên hệ
 
-Nguyen Van Khang – [@khgngx](https://github.com/khgngx)
+Nguyen Van Khang - [@khgngx](https://github.com/khgngx)
 
-Project: [github.com/khgngx/Cloudie](https://github.com/khgngx/Cloudie)
+Project Link: [https://github.com/khgngx/Cloudie](https://github.com/khgngx/Cloudie)
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right"><a href="#readme-top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/top-dark.svg"><img src=".github/assets/top-light.svg" width="26" height="26" alt="Back to top"></picture></a></p>
+
+<a id="collaborators"></a>
+
+## Collaborators / Thành viên
+
+<p>
+  <a href="https://github.com/khgngx"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/khgngx-dark.png"><img src=".github/assets/khgngx-light.png" width="140" alt="Khang (@khgngx)"></picture></a>&nbsp;&nbsp;&nbsp;<a href="https://antigravity.google/"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/anti-dark.png"><img src=".github/assets/anti-light.png" width="140" alt="Anti (Antigravity)"></picture></a>&nbsp;&nbsp;&nbsp;<a href="https://claude.ai/"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/claude-dark.png"><img src=".github/assets/claude-light.png" width="140" alt="Claude (Claude Code)"></picture></a>
+</p>
+
+<p align="right"><a href="#readme-top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/top-dark.svg"><img src=".github/assets/top-light.svg" width="26" height="26" alt="Back to top"></picture></a></p>
+
+<a id="acknowledgments"></a>
+
+## Acknowledgments / Lời cảm ơn
+
+* [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
+
+<p align="right"><a href="#readme-top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/top-dark.svg"><img src=".github/assets/top-light.svg" width="26" height="26" alt="Back to top"></picture></a></p>
