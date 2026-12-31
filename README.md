@@ -226,6 +226,27 @@ cp /tmp/cloudie-renders/{AppIcon-1024,AppIcon-dark-1024,BrandKit,mascot-stamp}.p
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+## Built With / Công nghệ
+
+[![macOS][macOS-shield]][macOS-url]
+[![Swift][Swift-shield]][Swift-url]
+[![SwiftUI][SwiftUI-shield]][SwiftUI-url]
+
+### Project Structure / Cấu trúc dự án
+
+```text
+Cloudie/
+├── Package.swift       # Swift Package Manager manifest
+├── Sources/            # AppKit/SwiftUI menu bar app & usage readers
+├── Resources/          # Icons and bundled assets
+├── Brand/              # App icon, brand kit, mascot art
+├── Scripts/            # Build, install, and signing scripts
+├── Tests/              # Unit tests
+└── .github/assets/     # README collaborator cards and icons
+```
+
+<p align="right"><a href="#readme-top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/top-dark.svg"><img src=".github/assets/top-light.svg" width="26" height="26" alt="Back to top"></picture></a></p>
+
 ## Roadmap
 
 - [x] Menu bar mascot with three moods
@@ -249,6 +270,12 @@ See the [open issues](https://github.com/khgngx/Cloudie/issues) for more.
 4. Push the branch and open a pull request.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## License / Giấy phép
+
+No explicit license file is currently included in this repository. Contact the author for usage permissions. Repo chưa có file giấy phép, vui lòng liên hệ tác giả để xin phép sử dụng.
+
+<p align="right"><a href="#readme-top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/top-dark.svg"><img src=".github/assets/top-light.svg" width="26" height="26" alt="Back to top"></picture></a></p>
 
 ## Contact / Liên hệ
 
@@ -275,3 +302,10 @@ Project Link: [https://github.com/khgngx/Cloudie](https://github.com/khgngx/Clou
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
 
 <p align="right"><a href="#readme-top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/top-dark.svg"><img src=".github/assets/top-light.svg" width="26" height="26" alt="Back to top"></picture></a></p>
+
+[macOS-shield]: https://img.shields.io/badge/macOS-13%2B-0F172A?style=for-the-badge&logo=apple&logoColor=white
+[macOS-url]: https://www.apple.com/macos/
+[Swift-shield]: https://img.shields.io/badge/Swift-5.9-F05138?style=for-the-badge&logo=swift&logoColor=white
+[Swift-url]: https://www.swift.org/
+[SwiftUI-shield]: https://img.shields.io/badge/SwiftUI-Native-38BDF8?style=for-the-badge&logo=swift&logoColor=white
+[SwiftUI-url]: https://developer.apple.com/xcode/swiftui/
