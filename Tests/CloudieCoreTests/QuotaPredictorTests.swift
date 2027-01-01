@@ -71,4 +71,22 @@ final class QuotaPredictorTests: XCTestCase {
         let label = prediction.label(timeZone: TimeZone(secondsFromGMT: 0)!)
         XCTAssertTrue(label.hasPrefix("at this pace, full at "))
     }
+
+    func testSessionForecastUsesOnlyItsOwnLineAndTheCurrentReading() {
+        func snapshot(_ session: Double, _ weekly: Double) -> UsageSnapshot {
+            UsageSnapshot(groups: [UsageGroup(
+                name: "Claude", session: UsageMeter(percent: session, resetsAt: base.addingTimeInterval(4 * 3600)),
+                weekly: UsageMeter(percent: weekly, resetsAt: nil))])
+        }
+        var history = UsageHistory()
+        history.record(snapshot(20, 90), provider: .claude, at: base)
+        history.record(snapshot(95, 95), provider: .antigravity, at: base)
+        let now = base.addingTimeInterval(30 * 60)
+        let forecast = QuotaPredictor.sessionForecast(history: history, provider: .claude,
+                                                      group: snapshot(40, 91).groups[0], updatedAt: now, now: now)
+        XCTAssertEqual(forecast?.fullAt, base.addingTimeInterval(120 * 60))
+        // A single reading is not enough.
+        XCTAssertNil(QuotaPredictor.sessionForecast(history: UsageHistory(), provider: .claude,
+                                                    group: snapshot(40, 91).groups[0], updatedAt: now, now: now))
+    }
 }

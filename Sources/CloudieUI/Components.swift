@@ -160,6 +160,8 @@ struct GroupHeader: View {
     let isStale: Bool
     let staleMessage: String?
     let tokensUsed: Int?
+    /// When the session runs out at the recent pace, if that is before it resets.
+    let forecast: QuotaPredictor.Prediction?
     let page: Int
     let pageCount: Int
     let onTurn: (PageDirection) -> Void
@@ -184,6 +186,15 @@ struct GroupHeader: View {
                     .help(staleMessage.map { "Showing the last good numbers. Refresh failed: \($0)" }
                           ?? "Showing numbers saved last time. Refreshing…")
                     .accessibilityLabel("Out of date.")
+            }
+            if let forecast {
+                Label("Full ~\(forecast.fullAt.formatted(date: .omitted, time: .shortened))", systemImage: "gauge.with.needle")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(.primary.opacity(0.75))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .help("Session quota: \(forecast.label())")
+                    .accessibilityLabel("Session quota: \(forecast.label())")
             }
             Spacer(minLength: 0)
             if let tokensUsed {

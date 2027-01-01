@@ -27,6 +27,7 @@ final class StatusItemController: NSObject {
     private let openSettings: () -> Void
     private let openHistory: () -> Void
     private let preferences: Preferences
+    private let history: HistoryStore
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private lazy var panel: StatusPanel = makePanel()
     private var outsideClickMonitor: Any?
@@ -36,11 +37,12 @@ final class StatusItemController: NSObject {
     /// reaches the icon's action; without this the panel would reopen at once.
     private var lastClosed = Date.distantPast
 
-    init(claude: UsageStore, antigravity: UsageStore, preferences: Preferences,
+    init(claude: UsageStore, antigravity: UsageStore, preferences: Preferences, history: HistoryStore,
          openHistory: @escaping () -> Void, openSettings: @escaping () -> Void) {
         self.openHistory = openHistory
         self.openSettings = openSettings
         self.preferences = preferences
+        self.history = history
         self.claude = claude
         self.antigravity = antigravity
         super.init()
@@ -148,7 +150,7 @@ final class StatusItemController: NSObject {
         background.layer?.masksToBounds = true
 
         let hosting = NSHostingView(rootView: UsagePopoverView(
-            claude: claude, antigravity: antigravity, preferences: preferences,
+            claude: claude, antigravity: antigravity, preferences: preferences, history: history,
             onHistory: { [weak self] in
                 self?.close()
                 self?.openHistory()

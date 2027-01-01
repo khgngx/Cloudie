@@ -16,19 +16,21 @@ public struct UsagePopoverView: View {
     /// which pushed the provider switch out of reach.
     private static let contentHeight: CGFloat = 124
     private let onSettings: () -> Void
+    private let history: HistoryStore?
     private let onHistory: () -> Void
     @ObservedObject private var preferences: Preferences
     private let springy = Animation.spring(response: 0.45, dampingFraction: 0.86)
 
     /// `initial` lets previews and the PNG renderer show a state without a mouse.
     public init(claude: UsageStore, antigravity: UsageStore, initial: PopoverState = PopoverState(),
-                preferences: Preferences? = nil,
+                preferences: Preferences? = nil, history: HistoryStore? = nil,
                 onHistory: @escaping () -> Void = {},
                 onSettings: @escaping () -> Void = {}) {
         self.onHistory = onHistory
         let preferences = preferences ?? Preferences()
         self.preferences = preferences
         self.onSettings = onSettings
+        self.history = history
         self.claude = claude
         self.antigravity = antigravity
         var state = initial
@@ -131,6 +133,7 @@ public struct UsagePopoverView: View {
                             isStale: store.state.isStale,
                             staleMessage: store.state.lastError,
                             tokensUsed: snapshot.tokensUsed,
+                            forecast: forecast(for: group, store: store, now: context.date),
                             page: page,
                             pageCount: count,
                             onTurn: turnPage)
@@ -146,6 +149,12 @@ public struct UsagePopoverView: View {
                 insertion: .offset(x: offset).combined(with: .opacity),
                 removal: .offset(x: -offset).combined(with: .opacity)))
         }
+    }
+
+    private func forecast(for group: UsageGroup, store: UsageStore, now: Date) -> QuotaPredictor.Prediction? {
+        guard let history, let updatedAt = store.state.updatedAt, !store.state.isStale else { return nil }
+        return QuotaPredictor.sessionForecast(history: history.history, provider: ui.selected, group: group,
+                                              updatedAt: updatedAt, now: now)
     }
 
     /// Mouse drag across the content: fingers/pointer moving left shows what is to the right.

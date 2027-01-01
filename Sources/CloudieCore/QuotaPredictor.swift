@@ -61,4 +61,16 @@ public enum QuotaPredictor {
 
         return Prediction(fullAt: fullAt, percentPerHour: ratePerSecond * 3600)
     }
+
+    /// The forecast for one group's session window: its recorded points plus the reading on screen.
+    public static func sessionForecast(history: UsageHistory, provider: ProviderID, group: UsageGroup,
+                                       updatedAt: Date, now: Date) -> Prediction? {
+        let title = UsageWindowKind.session.title
+        guard let window = group.windows.first(where: { $0.title == title }) else { return nil }
+        var samples = history.samples(for: provider, since: now.addingTimeInterval(-2 * 3600))
+            .filter { $0.group == group.name && $0.window == title && $0.date < updatedAt }
+        samples.append(UsageSample(date: updatedAt, provider: provider.rawValue, group: group.name,
+                                   window: title, percent: window.meter.displayPercent))
+        return predict(samples: samples, resetsAt: window.meter.resetsAt, now: now)
+    }
 }

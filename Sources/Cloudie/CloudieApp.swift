@@ -52,7 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 antigravity.configure(interval: TimeInterval(minutes * 60), isActive: enabled.contains(.antigravity))
             }
         statusItem = StatusItemController(claude: claude, antigravity: antigravity,
-                                          preferences: preferences,
+                                          preferences: preferences, history: history,
                                           openHistory: { [weak self] in self?.historyWindow.show() },
                                           openSettings: { [weak self] in self?.settingsWindow.show() })
     }

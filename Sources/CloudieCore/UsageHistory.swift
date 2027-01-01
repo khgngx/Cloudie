@@ -28,17 +28,11 @@ public struct UsageHistory: Codable, Equatable, Sendable {
             for window in group.windows {
                 let sample = UsageSample(date: date, provider: provider.rawValue, group: group.name,
                                          window: window.title, percent: window.meter.displayPercent)
-                // A changed number within the spacing replaces the point, so peaks are current.
-                if let last = samples.lastIndex(where: { $0.provider == sample.provider && $0.series == sample.series }),
-                   date.timeIntervalSince(samples[last].date) < Self.spacing {
-                    if samples[last].percent != sample.percent {
-                        samples[last] = UsageSample(date: samples[last].date, provider: sample.provider,
-                                                    group: sample.group, window: sample.window,
-                                                    percent: sample.percent)
-                    }
-                } else {
-                    samples.append(sample)
-                }
+                // Skip readings too close together; a point always keeps the time it was measured,
+                // because QuotaPredictor derives the pace from it.
+                if let last = samples.last(where: { $0.provider == sample.provider && $0.series == sample.series }),
+                   date.timeIntervalSince(last.date) < Self.spacing { continue }
+                samples.append(sample)
             }
         }
     }

@@ -9,13 +9,13 @@ final class UsageHistoryTests: XCTestCase {
             UsageWindow(.session, meter: UsageMeter(percent: percent, resetsAt: nil))])])
     }
 
-    func testCloseReadingsShareOnePoint() {
+    func testCloseReadingsAreSkipped() {
         var history = UsageHistory()
         history.record(reading(10), provider: .claude, at: start)
         history.record(reading(20), provider: .claude, at: start.addingTimeInterval(60))
-        XCTAssertEqual(history.samples.map(\.percent), [20])
+        XCTAssertEqual(history.samples.map(\.percent), [10])
         history.record(reading(30), provider: .claude, at: start.addingTimeInterval(UsageHistory.spacing))
-        XCTAssertEqual(history.samples.map(\.percent), [20, 30])
+        XCTAssertEqual(history.samples.map(\.percent), [10, 30])
     }
 
     func testOldPointsAreDropped() {

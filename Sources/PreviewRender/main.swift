@@ -21,7 +21,7 @@ func writePNG<V: View>(_ view: V, name: String, in dir: URL, scale: CGFloat = 2)
 func renderPopover(_ name: String, in dir: URL, dark: Bool,
                    claude: Double = 15, weekly: Double = 86,
                    selected: ProviderID = .claude, hovered: ProviderID? = nil, page: Int = 0,
-                   liveAntigravity: Bool = false) async throws {
+                   liveAntigravity: Bool = false, risingFrom: Double? = nil) async throws {
     // isSample: false so the Claude card looks like the live app; numbers are still fake.
     let claudeStore = UsageStore(provider: MockUsageProvider(sessionPercent: claude, weeklyPercent: weekly, isSample: false),
                                  autoStart: false)
@@ -31,8 +31,20 @@ func renderPopover(_ name: String, in dir: URL, dark: Bool,
     await claudeStore.refresh()
     await antiStore.refresh()
 
+    // risingFrom: the session percent an hour ago, to show the "full at" forecast.
+    let historyFile = FileManager.default.temporaryDirectory.appendingPathComponent("cloudie-preview-forecast.json")
+    try? FileManager.default.removeItem(at: historyFile)
+    defer { try? FileManager.default.removeItem(at: historyFile) }
+    let history = HistoryStore(file: historyFile)
+    if let risingFrom, let group = claudeStore.state.snapshot?.groups.first {
+        let past = UsageSnapshot(groups: [UsageGroup(name: group.name, windows: [
+            UsageWindow(.session, meter: UsageMeter(percent: risingFrom, resetsAt: nil))])])
+        history.record(past, from: .claude, at: Date().addingTimeInterval(-3600))
+    }
+
     let view = UsagePopoverView(claude: claudeStore, antigravity: antiStore,
-                                initial: PopoverState(selected: selected, hovered: hovered, pages: [selected: page]))
+                                initial: PopoverState(selected: selected, hovered: hovered, pages: [selected: page]),
+                                history: history)
         // Stand-in for the popover window's frosted material, which ImageRenderer cannot draw.
         .background(dark ? Color(white: 0.20) : Color(red: 0.86, green: 0.89, blue: 0.91))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -189,6 +201,7 @@ struct Main {
         try await renderPopover("claude-light", in: dir, dark: false)
         try await renderPopover("claude-hover-light", in: dir, dark: false, hovered: .claude)
         try await renderPopover("antigravity-hover-light", in: dir, dark: false, selected: .antigravity, hovered: .antigravity)
+        try await renderPopover("claude-forecast-light", in: dir, dark: false, claude: 70, risingFrom: 30)
         try await renderPopover("antigravity-live-light", in: dir, dark: false, selected: .antigravity, liveAntigravity: true)
         try await renderPopover("antigravity-page2-light", in: dir, dark: false, selected: .antigravity, page: 1, liveAntigravity: true)
         try await renderPopover("claude-dark", in: dir, dark: true, hovered: .claude)
