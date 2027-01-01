@@ -16,11 +16,16 @@ struct CloudieApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
+    private var notifier: QuotaNotifier?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        statusItem = StatusItemController(
-            claude: UsageStore(provider: OAuthUsageProvider()),
-            // Asks the running Antigravity app's local language server (127.0.0.1 only).
-            antigravity: UsageStore(provider: AntigravityUsageProvider()))
+        let claude = UsageStore(provider: OAuthUsageProvider())
+        // Asks the running Antigravity app's local language server (127.0.0.1 only).
+        let antigravity = UsageStore(provider: AntigravityUsageProvider())
+        let notifier = QuotaNotifier()
+        claude.onSnapshot = { notifier.handle($0, from: .claude) }
+        antigravity.onSnapshot = { notifier.handle($0, from: .antigravity) }
+        self.notifier = notifier
+        statusItem = StatusItemController(claude: claude, antigravity: antigravity)
     }
 }

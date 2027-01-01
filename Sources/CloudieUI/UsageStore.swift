@@ -20,6 +20,9 @@ public final class UsageStore: ObservableObject {
     private var inFlight: Task<Void, Never>?
     private var wakeObserver: NSObjectProtocol?
 
+    /// Called for every fresh, real reading (never sample data).
+    public var onSnapshot: ((UsageSnapshot) -> Void)?
+
     /// `autoStart: false` lets tests drive `refresh()` by hand.
     public init(provider: UsageProvider, refreshInterval: TimeInterval = 300,
                 autoStart: Bool = true, clock: @escaping () -> Date = Date.init) {
@@ -46,6 +49,7 @@ public final class UsageStore: ObservableObject {
             do {
                 let snapshot = try await provider.fetch()
                 self.state.succeed(snapshot, at: clock())
+                if !provider.isSample { self.onSnapshot?(snapshot) }
             } catch {
                 self.state.fail(error.localizedDescription)
             }
