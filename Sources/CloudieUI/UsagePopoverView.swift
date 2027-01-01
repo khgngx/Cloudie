@@ -15,10 +15,13 @@ public struct UsagePopoverView: View {
     /// Fixed so the window never resizes when switching: a menu bar window grows upwards,
     /// which pushed the provider switch out of reach.
     private static let contentHeight: CGFloat = 124
+    private let onSettings: () -> Void
     private let springy = Animation.spring(response: 0.45, dampingFraction: 0.86)
 
     /// `initial` lets previews and the PNG renderer show a state without a mouse.
-    public init(claude: UsageStore, antigravity: UsageStore, initial: PopoverState = PopoverState()) {
+    public init(claude: UsageStore, antigravity: UsageStore, initial: PopoverState = PopoverState(),
+                onSettings: @escaping () -> Void = {}) {
+        self.onSettings = onSettings
         self.claude = claude
         self.antigravity = antigravity
         _ui = State(initialValue: initial)
@@ -42,6 +45,7 @@ public struct UsagePopoverView: View {
                 FooterBar(updatedAt: store(for: ui.selected).state.updatedAt,
                           now: context.date,
                           onRefresh: { Task { await store(for: ui.selected).refresh() } },
+                          onSettings: onSettings,
                           onQuit: { NSApplication.shared.terminate(nil) })
             }
         }

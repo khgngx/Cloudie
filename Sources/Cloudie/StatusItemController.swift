@@ -19,6 +19,7 @@ final class StatusPanel: NSPanel {
 final class StatusItemController: NSObject {
     private let claude: UsageStore
     private let antigravity: UsageStore
+    private let openSettings: () -> Void
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private lazy var panel: StatusPanel = makePanel()
     private var outsideClickMonitor: Any?
@@ -27,7 +28,8 @@ final class StatusItemController: NSObject {
     /// reaches the icon's action; without this the panel would reopen at once.
     private var lastClosed = Date.distantPast
 
-    init(claude: UsageStore, antigravity: UsageStore) {
+    init(claude: UsageStore, antigravity: UsageStore, openSettings: @escaping () -> Void) {
+        self.openSettings = openSettings
         self.claude = claude
         self.antigravity = antigravity
         super.init()
@@ -120,7 +122,12 @@ final class StatusItemController: NSObject {
         background.layer?.cornerCurve = .continuous
         background.layer?.masksToBounds = true
 
-        let hosting = NSHostingView(rootView: UsagePopoverView(claude: claude, antigravity: antigravity))
+        let hosting = NSHostingView(rootView: UsagePopoverView(
+            claude: claude, antigravity: antigravity,
+            onSettings: { [weak self] in
+                self?.close()
+                self?.openSettings()
+            }))
         hosting.translatesAutoresizingMaskIntoConstraints = false
         background.addSubview(hosting)
         NSLayoutConstraint.activate([

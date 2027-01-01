@@ -17,6 +17,10 @@ struct CloudieApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
     private var notifier: QuotaNotifier?
+    private let loginItem = LoginItem()
+    private lazy var settingsWindow = AppWindow(title: "Cloudie Settings") { [loginItem] in
+        AnyView(SettingsView(loginItem: loginItem))
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let claude = UsageStore(provider: OAuthUsageProvider())
@@ -26,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         claude.onSnapshot = { notifier.handle($0, from: .claude) }
         antigravity.onSnapshot = { notifier.handle($0, from: .antigravity) }
         self.notifier = notifier
-        statusItem = StatusItemController(claude: claude, antigravity: antigravity)
+        statusItem = StatusItemController(claude: claude, antigravity: antigravity,
+                                          openSettings: { [weak self] in self?.settingsWindow.show() })
     }
 }

@@ -266,6 +266,7 @@ struct FooterBar: View {
     let updatedAt: Date?
     let now: Date
     let onRefresh: () -> Void
+    let onSettings: () -> Void
     let onQuit: () -> Void
 
     private var updatedText: String {
@@ -287,6 +288,13 @@ struct FooterBar: View {
             }
             .help("Refresh")
             .accessibilityLabel("Refresh")
+            Button(action: onSettings) {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 11, weight: .semibold))
+            }
+            .help("Settings")
+            .accessibilityLabel("Settings")
+            .keyboardShortcut(",")
             Button("Quit", action: onQuit)
                 .font(.system(size: 12, weight: .medium))
                 .keyboardShortcut("q")
