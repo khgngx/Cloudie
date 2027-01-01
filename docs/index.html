@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cloudie — AI Quota in Your macOS Menu Bar</title>
+  <style>
+    :root {
+      --bg: #f8f7f4;
+      --card: #ffffff;
+      --text: #1c1917;
+      --muted: #57534e;
+      --claude-1: #ffcc85;
+      --claude-2: #ed7333;
+      --anti-1: #9eccff;
+      --anti-2: #4073f2;
+      --border: rgba(28, 25, 23, 0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141210;
+        --card: #1f1c19;
+        --text: #f5f5f4;
+        --muted: #a8a29e;
+        --border: rgba(255, 255, 255, 0.1);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(237, 115, 51, 0.18), transparent 42%),
+        radial-gradient(circle at 88% 15%, rgba(64, 115, 242, 0.18), transparent 44%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    main {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px 32px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08);
+    }
+    .icon {
+      width: 96px;
+      height: 96px;
+      border-radius: 22px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(2rem, 5vw, 2.8rem);
+      letter-spacing: -0.03em;
+    }
+    .subtitle {
+      margin: 0 auto 28px;
+      max-width: 500px;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 24px;
+      border-radius: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.94; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--claude-2), var(--anti-2));
+      color: #ffffff;
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      text-align: left;
+    }
+    .feature {
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.04);
+    }
+    .feature h2 {
+      margin: 0 0 4px;
+      font-size: 0.95rem;
+    }
+    .feature p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    footer {
+      margin-top: 28px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="icon" src="../Brand/AppIcon-1024.png" alt="Cloudie app icon" />
+    <h1>Cloudie</h1>
+    <p class="subtitle">
+      A lightweight macOS menu bar companion that keeps your Claude Code and Antigravity quotas one glance away.
+    </p>
+    <div class="actions">
+      <a class="btn btn-primary" href="https://github.com/khgngx/Cloudie/releases/latest">
+        Download Latest Release
+      </a>
+      <a class="btn btn-secondary" href="https://github.com/khgngx/Cloudie">
+        View on GitHub
+      </a>
+    </div>
+    <section class="features" aria-label="Features">
+      <div class="feature">
+        <h2>At-a-Glance Mascot</h2>
+        <p>The menu bar icon reflects your most constraining quota window and its mood.</p>
+      </div>
+      <div class="feature">
+        <h2>Private &amp; Local</h2>
+        <p>Read-only checks with local usage history that never leaves your Mac.</p>
+      </div>
+      <div class="feature">
+        <h2>Keyboard Ready</h2>
+        <p>Toggle the panel from anywhere with a global shortcut and arrow keys.</p>
+      </div>
+    </section>
+    <footer>Requires macOS 13 or later.</footer>
+  </main>
+</body>
+</html>

@@ -30,6 +30,7 @@ final class StatusItemController: NSObject {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private lazy var panel: StatusPanel = makePanel()
     private var outsideClickMonitor: Any?
+    private var hotkeyManager: GlobalHotkeyManager?
     private var cancellables = Set<AnyCancellable>()
     /// A click on the icon while open first makes the panel resign key (closing it), then
     /// reaches the icon's action; without this the panel would reopen at once.
@@ -72,6 +73,9 @@ final class StatusItemController: NSObject {
                 .sink { [weak self] _ in Task { @MainActor in self?.close() } }
                 .store(in: &cancellables)
         }
+
+        hotkeyManager = GlobalHotkeyManager { [weak self] in self?.toggle() }
+        hotkeyManager?.register(.default)
     }
 
     /// The Claude window chosen in Settings; by default the fullest, so a full weekly quota never
