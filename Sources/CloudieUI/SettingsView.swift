@@ -37,6 +37,16 @@ public struct SettingsView: View {
                     Text(message).font(.caption).foregroundStyle(.secondary)
                 }
             }
+            Section("Shortcut") {
+                Picker("Open Cloudie", selection: $preferences.hotkey) {
+                    ForEach(HotkeyChoice.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                if preferences.hotkeyStatus.isProblem {
+                    Label(preferences.hotkeyStatus.message, systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            }
             Section("Providers") {
                 ForEach(ProviderID.allCases) { provider in
                     Toggle(provider.displayName, isOn: Binding(

@@ -31,6 +31,7 @@ final class SettingsPreferencesTests: XCTestCase {
         let preferences = Preferences(defaults: defaults)
         XCTAssertEqual(preferences.thresholds, .standard)
         XCTAssertEqual(preferences.refreshMinutes, 5)
+        XCTAssertEqual(preferences.hotkey, .controlOptionC)
         XCTAssertEqual(preferences.enabledProviders, ProviderID.allCases)
     }
 
@@ -38,10 +39,12 @@ final class SettingsPreferencesTests: XCTestCase {
         let preferences = Preferences(defaults: defaults)
         preferences.thresholds = LevelThresholds(warning: 60, critical: 80)!
         preferences.refreshMinutes = 15
+        preferences.hotkey = .off
         preferences.setEnabled(false, .claude)
         let reloaded = Preferences(defaults: defaults)
         XCTAssertEqual(reloaded.thresholds.warning, 60)
         XCTAssertEqual(reloaded.refreshMinutes, 15)
+        XCTAssertEqual(reloaded.hotkey, .off)
         XCTAssertEqual(reloaded.enabledProviders, [.antigravity])
     }
 

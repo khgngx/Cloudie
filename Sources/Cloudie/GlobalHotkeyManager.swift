@@ -77,7 +77,8 @@ final class GlobalHotkeyManager {
             config.modifiers,
             id,
             GetApplicationEventTarget(),
-            0,
+            // Without this option macOS lets two apps share a shortcut and never reports it.
+            OptionBits(kEventHotKeyExclusive),
             &ref
         )
 

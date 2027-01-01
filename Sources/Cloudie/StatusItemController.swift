@@ -77,7 +77,12 @@ final class StatusItemController: NSObject {
         }
 
         hotkeyManager = GlobalHotkeyManager { [weak self] in self?.toggle() }
-        hotkeyManager?.register(.default)
+        preferences.$hotkey
+            .sink { [weak self] choice in
+                guard let self, let status = self.hotkeyManager?.register(choice.config) else { return }
+                self.preferences.hotkeyStatus = status
+            }
+            .store(in: &cancellables)
     }
 
     /// The Claude window chosen in Settings; by default the fullest, so a full weekly quota never

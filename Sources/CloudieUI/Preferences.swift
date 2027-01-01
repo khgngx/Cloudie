@@ -26,6 +26,11 @@ public final class Preferences: ObservableObject {
             defaults.set(refreshMinutes, forKey: "refreshMinutes")
         }
     }
+    @Published public var hotkey: HotkeyChoice {
+        didSet { defaults.set(hotkey.rawValue, forKey: "hotkey") }
+    }
+    /// What happened when the shortcut was registered; reported by the app, not saved.
+    @Published public var hotkeyStatus = GlobalHotkeyStatus.disabled
     /// Never empty, in tab order.
     @Published public private(set) var enabledProviders: [ProviderID] {
         didSet { defaults.set(enabledProviders.map(\.rawValue), forKey: "enabledProviders") }
@@ -36,6 +41,7 @@ public final class Preferences: ObservableObject {
         menuBarMetric = defaults.string(forKey: "menuBarMetric").flatMap(MenuBarMetric.init) ?? .highest
         thresholds = LevelThresholds(warning: defaults.integer(forKey: "warningThreshold"),
                                      critical: defaults.integer(forKey: "criticalThreshold")) ?? .standard
+        hotkey = defaults.string(forKey: "hotkey").flatMap(HotkeyChoice.init) ?? .controlOptionC
         let minutes = defaults.integer(forKey: "refreshMinutes")
         refreshMinutes = Self.refreshChoices.contains(minutes) ? minutes : 5
         let saved = defaults.stringArray(forKey: "enabledProviders") ?? []

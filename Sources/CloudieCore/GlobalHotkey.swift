@@ -24,12 +24,48 @@ public struct GlobalHotkeyConfig: Codable, Equatable, Sendable {
     }
 }
 
+/// The shortcuts offered in Settings. More than one, so a conflict can be solved by switching.
+public enum HotkeyChoice: String, CaseIterable, Sendable {
+    case off, controlOptionC, controlOptionU, controlOptionCommandC
+
+    public var title: String {
+        switch self {
+        case .off: return "Off"
+        case .controlOptionC: return "⌃⌥C"
+        case .controlOptionU: return "⌃⌥U"
+        case .controlOptionCommandC: return "⌃⌥⌘C"
+        }
+    }
+
+    public var config: GlobalHotkeyConfig {
+        let base = GlobalHotkeyConfig.default
+        switch self {
+        case .off:
+            return GlobalHotkeyConfig(keyCode: base.keyCode, modifiers: base.modifiers, isEnabled: false)
+        case .controlOptionC:
+            return base
+        case .controlOptionU:
+            return GlobalHotkeyConfig(keyCode: 32, modifiers: base.modifiers)          // kVK_ANSI_U
+        case .controlOptionCommandC:
+            return GlobalHotkeyConfig(keyCode: base.keyCode, modifiers: base.modifiers | 256)   // cmdKey
+        }
+    }
+}
+
 /// Result of attempting to register a global hotkey.
 public enum GlobalHotkeyStatus: Equatable, Sendable {
     case disabled
     case registered
     case conflict(code: Int32)
     case failed(code: Int32)
+
+    /// Something the user should fix.
+    public var isProblem: Bool {
+        switch self {
+        case .conflict, .failed: return true
+        case .disabled, .registered: return false
+        }
+    }
 
     public var message: String {
         switch self {
@@ -38,7 +74,7 @@ public enum GlobalHotkeyStatus: Equatable, Sendable {
         case .registered:
             return "Global shortcut active."
         case .conflict:
-            return "Shortcut is already in use by another app."
+            return "Shortcut is already in use by another app. Choose a different one."
         case .failed(let code):
             return "Could not register shortcut (error \(code))."
         }
