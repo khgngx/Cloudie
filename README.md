@@ -66,6 +66,8 @@ The cloud's face follows usage:
   separate pages.
 - **Codex**: the usage windows of your plan, read through the Codex CLI's own `app-server`. On by
   default when the CLI is installed.
+- **Forecast**: "Full ~14:20" when the session quota would run out before it resets at the recent pace.
+- **Global shortcut**: ⌃⌥C opens the panel from any app; change it or turn it off in Settings.
 - **Menu bar icon**: cloud plus percent, drawn as a template image so it follows light and dark
   menu bars.
 - **Popover**: opens like the Wi-Fi menu and closes when you click outside, switch apps or
@@ -134,7 +136,7 @@ with it when it exists, and falls back to ad-hoc signing when it doesn't. To use
 identity, set `CLOUDIE_SIGN_IDENTITY`.
 
 This only helps on your own Mac. Sharing the app with others needs a Developer ID certificate
-and notarization.
+and notarization. See [the release notes](docs/release-and-autoupdate.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

@@ -67,8 +67,11 @@ if ! security find-identity -p codesigning | grep -q "\"$IDENTITY\""; then
     echo "No \"$IDENTITY\" certificate found: ad-hoc signing"
     IDENTITY="-"
 fi
+SIGN=(--force --sign "$IDENTITY")
+# Notarization requires the hardened runtime and a trusted timestamp (set by Scripts/release.sh).
+if [[ -n "${CLOUDIE_DISTRIBUTION:-}" ]]; then SIGN+=(--options runtime --timestamp); fi
 # Inside out: the app's signature covers the widget's.
-codesign --force --sign "$IDENTITY" --entitlements Resources/CloudieWidget.entitlements "$WIDGET"
-codesign --force --sign "$IDENTITY" --identifier dev.cloudie.app "$APP"
+codesign "${SIGN[@]}" --entitlements Resources/CloudieWidget.entitlements "$WIDGET"
+codesign "${SIGN[@]}" --identifier dev.cloudie.app "$APP"
 echo "Signed with \"$IDENTITY\""
 echo "Built $APP"
