@@ -89,9 +89,9 @@ final class ProviderSwipeTests: XCTestCase {
         var state = PopoverState()
         XCTAssertFalse(state.swipe(.previous, groupCount: 1))
         XCTAssertEqual(state.selected, .claude)
-        state.select(.antigravity)
+        state.select(.codex)
         XCTAssertFalse(state.swipe(.next, groupCount: 1))
-        XCTAssertEqual(state.selected, .antigravity)
+        XCTAssertEqual(state.selected, .codex)
     }
 
     func testSwipeTurnsGroupPagesBeforeLeavingTheProvider() {

@@ -30,6 +30,8 @@ func renderPopover(_ name: String, in dir: URL, dark: Bool,
     let antiStore = UsageStore(provider: antiProvider, autoStart: false)
     await claudeStore.refresh()
     await antiStore.refresh()
+    let codexStore = UsageStore(provider: CodexUsageProvider(), autoStart: false)
+    if selected == .codex { await codexStore.refresh() }   // live, like liveAntigravity
 
     // risingFrom: the session percent an hour ago, to show the "full at" forecast.
     let historyFile = FileManager.default.temporaryDirectory.appendingPathComponent("cloudie-preview-forecast.json")
@@ -42,7 +44,7 @@ func renderPopover(_ name: String, in dir: URL, dark: Bool,
         history.record(past, from: .claude, at: Date().addingTimeInterval(-3600))
     }
 
-    let view = UsagePopoverView(claude: claudeStore, antigravity: antiStore,
+    let view = UsagePopoverView(claude: claudeStore, antigravity: antiStore, codex: codexStore,
                                 initial: PopoverState(selected: selected, hovered: hovered, pages: [selected: page]),
                                 history: history)
         // Stand-in for the popover window's frosted material, which ImageRenderer cannot draw.
@@ -201,6 +203,7 @@ struct Main {
         try await renderPopover("claude-light", in: dir, dark: false)
         try await renderPopover("claude-hover-light", in: dir, dark: false, hovered: .claude)
         try await renderPopover("antigravity-hover-light", in: dir, dark: false, selected: .antigravity, hovered: .antigravity)
+        try await renderPopover("codex-live-light", in: dir, dark: false, selected: .codex)
         try await renderPopover("claude-forecast-light", in: dir, dark: false, claude: 70, risingFrom: 30)
         try await renderPopover("antigravity-live-light", in: dir, dark: false, selected: .antigravity, liveAntigravity: true)
         try await renderPopover("antigravity-page2-light", in: dir, dark: false, selected: .antigravity, page: 1, liveAntigravity: true)

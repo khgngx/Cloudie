@@ -1,12 +1,13 @@
 import SwiftUI
 import CloudieCore
 
-/// Brand colours and icons per provider. Orange for Claude, blue for Antigravity.
+/// Brand colours and icons per provider. Orange for Claude, blue for Antigravity, green for Codex.
 extension ProviderID {
     var accent: Color {
         switch self {
         case .claude: return Color(red: 0.93, green: 0.45, blue: 0.20)
         case .antigravity: return Color(red: 0.25, green: 0.45, blue: 0.95)
+        case .codex: return Color(red: 0.08, green: 0.58, blue: 0.48)
         }
     }
 
@@ -16,6 +17,8 @@ extension ProviderID {
             return [Color(red: 1.00, green: 0.80, blue: 0.52), Color(red: 0.98, green: 0.58, blue: 0.34)]
         case .antigravity:
             return [Color(red: 0.62, green: 0.80, blue: 1.00), Color(red: 0.42, green: 0.55, blue: 0.97)]
+        case .codex:
+            return [Color(red: 0.66, green: 0.92, blue: 0.82), Color(red: 0.32, green: 0.74, blue: 0.64)]
         }
     }
 }

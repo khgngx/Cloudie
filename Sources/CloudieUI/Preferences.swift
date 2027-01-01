@@ -36,7 +36,7 @@ public final class Preferences: ObservableObject {
         didSet { defaults.set(enabledProviders.map(\.rawValue), forKey: "enabledProviders") }
     }
 
-    public init(defaults: UserDefaults = .standard) {
+    public init(defaults: UserDefaults = .standard, isCodexInstalled: Bool = CodexAppServer.find() != nil) {
         self.defaults = defaults
         menuBarMetric = defaults.string(forKey: "menuBarMetric").flatMap(MenuBarMetric.init) ?? .highest
         thresholds = LevelThresholds(warning: defaults.integer(forKey: "warningThreshold"),
@@ -46,7 +46,8 @@ public final class Preferences: ObservableObject {
         refreshMinutes = Self.refreshChoices.contains(minutes) ? minutes : 5
         let saved = defaults.stringArray(forKey: "enabledProviders") ?? []
         let enabled = ProviderID.allCases.filter { saved.contains($0.rawValue) }
-        enabledProviders = enabled.isEmpty ? ProviderID.allCases : enabled
+        // Codex is on by default only where its CLI is installed.
+        enabledProviders = enabled.isEmpty ? ProviderID.allCases.filter { $0 != .codex || isCodexInstalled } : enabled
     }
 
     public func setEnabled(_ on: Bool, _ provider: ProviderID) {

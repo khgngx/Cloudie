@@ -24,6 +24,7 @@ final class StatusPanel: NSPanel {
 final class StatusItemController: NSObject {
     private let claude: UsageStore
     private let antigravity: UsageStore
+    private let codex: UsageStore
     private let openSettings: () -> Void
     private let openHistory: () -> Void
     private let preferences: Preferences
@@ -37,7 +38,7 @@ final class StatusItemController: NSObject {
     /// reaches the icon's action; without this the panel would reopen at once.
     private var lastClosed = Date.distantPast
 
-    init(claude: UsageStore, antigravity: UsageStore, preferences: Preferences, history: HistoryStore,
+    init(claude: UsageStore, antigravity: UsageStore, codex: UsageStore, preferences: Preferences, history: HistoryStore,
          openHistory: @escaping () -> Void, openSettings: @escaping () -> Void) {
         self.openHistory = openHistory
         self.openSettings = openSettings
@@ -45,6 +46,7 @@ final class StatusItemController: NSObject {
         self.history = history
         self.claude = claude
         self.antigravity = antigravity
+        self.codex = codex
         super.init()
 
         if let button = statusItem.button {
@@ -52,15 +54,16 @@ final class StatusItemController: NSObject {
             button.action = #selector(toggle)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
-        // The menu bar follows Claude, or Antigravity when Claude is switched off.
+        // The menu bar follows the first provider that is switched on (Claude by default).
         let settings = preferences.$menuBarMetric
             .combineLatest(preferences.$thresholds, preferences.$enabledProviders)
         claude.$state
-            .combineLatest(antigravity.$state, settings)
-            .map { claudeState, antigravityState, settings -> IconContent in
+            .combineLatest(antigravity.$state, codex.$state, settings)
+            .map { claudeState, antigravityState, codexState, settings -> IconContent in
                 let (metric, thresholds, enabled) = settings
-                let provider: ProviderID = enabled.contains(.claude) ? .claude : .antigravity
-                let state = provider == .claude ? claudeState : antigravityState
+                let provider = enabled.first ?? .claude
+                let states = [ProviderID.claude: claudeState, .antigravity: antigravityState, .codex: codexState]
+                let state = states[provider] ?? claudeState
                 return IconContent(provider: provider,
                                    headline: state.snapshot?.headline(for: metric, thresholds: thresholds))
             }
@@ -85,7 +88,7 @@ final class StatusItemController: NSObject {
             .store(in: &cancellables)
     }
 
-    /// The Claude window chosen in Settings; by default the fullest, so a full weekly quota never
+    /// The window chosen in Settings; by default the fullest, so a full weekly quota never
     /// shows as a low number.
     private func updateIcon(_ content: IconContent) {
         let headline = content.headline
@@ -155,7 +158,7 @@ final class StatusItemController: NSObject {
         background.layer?.masksToBounds = true
 
         let hosting = NSHostingView(rootView: UsagePopoverView(
-            claude: claude, antigravity: antigravity, preferences: preferences, history: history,
+            claude: claude, antigravity: antigravity, codex: codex, preferences: preferences, history: history,
             onHistory: { [weak self] in
                 self?.close()
                 self?.openHistory()

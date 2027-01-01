@@ -1,21 +1,23 @@
 # Additional AI Tool Providers Research (#10)
 
-Cloudie currently supports **Claude Code** and **Antigravity**. Below is a feasibility assessment for additional candidates.
+Cloudie supports **Claude Code**, **Antigravity** and **Codex**. Below is a feasibility assessment for additional candidates.
 
 ## Summary
 
 | Provider | Local quota source | Read-only feasible? | Status |
 | --- | --- | --- | --- |
-| **Codex CLI** | `~/.codex/auth.json` (OAuth token) + backend usage endpoint | Potentially yes (depends on undocumented API stability) | Needs live verification |
+| **Codex CLI** | `codex app-server`, method `account/rateLimits/read` | Yes | **Supported** (checked with codex-cli 0.178.0) |
 | **Gemini CLI** | `~/.gemini/oauth_creds.json` | No public local quota percentage endpoint | Not currently feasible |
 | **Cursor** | Local SQLite/state DB (`state.vscdb`) + web session token | Fragile / requires undocumented web endpoint | Deferred |
 
 ## Findings
 
 ### Codex CLI
-- Stores authentication metadata locally under `~/.codex/`.
-- Does not persist live quota percentages directly on disk; reading quota requires calling an authenticated remote endpoint.
-- Before adding a `UsageProvider`, verify the endpoint schema and token-refresh behavior without triggering browser logins or Keychain prompts.
+- `codex app-server` is the JSON-RPC interface the CLI ships for other apps. Cloudie starts it, sends
+  `initialize` and `account/rateLimits/read`, and stops it again (about 2 seconds).
+- Codex uses its own sign-in, so Cloudie never reads `~/.codex/auth.json`. The request calls no model.
+- Window lengths depend on the plan: 5 hours and 7 days, or a single 30-day window on the free plan.
+- Implemented in `CodexUsageProvider`.
 
 ### Gemini CLI
 - Stores OAuth credentials locally under `~/.gemini/`, but does not expose a local quota server or cached percentage file.

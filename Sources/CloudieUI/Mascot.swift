@@ -261,6 +261,11 @@ struct ProviderMark: View {
             SparkShape()
                 .fill(provider.accent)
                 .overlay(SparkShape().stroke(provider.accent, style: StrokeStyle(lineWidth: 1.2, lineJoin: .round)))
+        case .codex:
+            Image(systemName: "terminal.fill")
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(provider.accent)
         }
     }
 }

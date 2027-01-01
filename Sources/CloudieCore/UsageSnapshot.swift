@@ -2,13 +2,14 @@ import Foundation
 
 /// Which service a card belongs to.
 public enum ProviderID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case claude, antigravity
+    case claude, antigravity, codex
 
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
         case .claude: return "Claude"
         case .antigravity: return "Antigravity"
+        case .codex: return "Codex"
         }
     }
 }

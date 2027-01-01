@@ -34,24 +34,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Asks the running Antigravity app's local language server (127.0.0.1 only).
         let antigravity = UsageStore(provider: AntigravityUsageProvider(),
                                      cache: SnapshotCache(provider: .antigravity))
+        let codex = UsageStore(provider: CodexUsageProvider(), cache: SnapshotCache(provider: .codex))
+        let stores: [(ProviderID, UsageStore)] = [(.claude, claude), (.antigravity, antigravity), (.codex, codex)]
         let notifier = QuotaNotifier()
         let history = history
-        claude.onSnapshot = {
-            notifier.handle($0, from: .claude)
-            history.record($0, from: .claude)
-        }
-        antigravity.onSnapshot = {
-            notifier.handle($0, from: .antigravity)
-            history.record($0, from: .antigravity)
+        for (provider, store) in stores {
+            store.onSnapshot = {
+                notifier.handle($0, from: provider)
+                history.record($0, from: provider)
+            }
         }
         self.notifier = notifier
         settingsSubscription = preferences.$refreshMinutes
             .combineLatest(preferences.$enabledProviders)
             .sink { minutes, enabled in
-                claude.configure(interval: TimeInterval(minutes * 60), isActive: enabled.contains(.claude))
-                antigravity.configure(interval: TimeInterval(minutes * 60), isActive: enabled.contains(.antigravity))
+                for (provider, store) in stores {
+                    store.configure(interval: TimeInterval(minutes * 60), isActive: enabled.contains(provider))
+                }
             }
-        statusItem = StatusItemController(claude: claude, antigravity: antigravity,
+        statusItem = StatusItemController(claude: claude, antigravity: antigravity, codex: codex,
                                           preferences: preferences, history: history,
                                           openHistory: { [weak self] in self?.historyWindow.show() },
                                           openSettings: { [weak self] in self?.settingsWindow.show() })

@@ -65,11 +65,15 @@ public enum UsageError: LocalizedError, Equatable {
     case http(Int)
     case unexpectedResponse(String)
     case network(String)
+    /// Codex is missing, signed out or did not answer.
+    case codex(String)
     /// Antigravity is closed (no running language server to ask).
     case appNotRunning(String)
 
     public var errorDescription: String? {
         switch self {
+        case .codex(let detail):
+            return "Codex: \(detail)"
         case .appNotRunning(let app):
             return "\(app) is not running. Open it to see its quota."
         case .keychain(let detail):

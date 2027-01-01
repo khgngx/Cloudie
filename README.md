@@ -64,6 +64,8 @@ The cloud's face follows usage:
 - **Claude Code**: 5-hour session and weekly usage, with reset countdowns.
 - **Antigravity**: 5-hour and weekly quotas for each model family (Gemini, Claude / GPT), on
   separate pages.
+- **Codex**: the usage windows of your plan, read through the Codex CLI's own `app-server`. On by
+  default when the CLI is installed.
 - **Menu bar icon**: cloud plus percent, drawn as a template image so it follows light and dark
   menu bars.
 - **Popover**: opens like the Wi-Fi menu and closes when you click outside, switch apps or

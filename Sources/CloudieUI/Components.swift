@@ -259,6 +259,7 @@ struct ProviderSegment: View {
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(isSelected ? .primary : .secondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity)
             .frame(height: SwitcherMetrics.segmentHeight)

@@ -5,6 +5,7 @@ import CloudieCore
 public struct UsagePopoverView: View {
     @ObservedObject var claude: UsageStore
     @ObservedObject var antigravity: UsageStore
+    @ObservedObject var codex: UsageStore
     /// All switching/paging rules live in PopoverState (unit-tested); the view only renders it.
     @State private var ui: PopoverState
     @State private var swipe = SwipeTracker()
@@ -22,7 +23,8 @@ public struct UsagePopoverView: View {
     private let springy = Animation.spring(response: 0.45, dampingFraction: 0.86)
 
     /// `initial` lets previews and the PNG renderer show a state without a mouse.
-    public init(claude: UsageStore, antigravity: UsageStore, initial: PopoverState = PopoverState(),
+    public init(claude: UsageStore, antigravity: UsageStore, codex: UsageStore,
+                initial: PopoverState = PopoverState(),
                 preferences: Preferences? = nil, history: HistoryStore? = nil,
                 onHistory: @escaping () -> Void = {},
                 onSettings: @escaping () -> Void = {}) {
@@ -33,13 +35,18 @@ public struct UsagePopoverView: View {
         self.history = history
         self.claude = claude
         self.antigravity = antigravity
+        self.codex = codex
         var state = initial
         state.setAvailable(preferences.enabledProviders)
         _ui = State(initialValue: state)
     }
 
     private func store(for provider: ProviderID) -> UsageStore {
-        provider == .claude ? claude : antigravity
+        switch provider {
+        case .claude: return claude
+        case .antigravity: return antigravity
+        case .codex: return codex
+        }
     }
 
     private var groupCount: Int { store(for: ui.selected).state.snapshot?.groups.count ?? 0 }
