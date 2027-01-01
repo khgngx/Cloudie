@@ -20,6 +20,7 @@ final class StatusItemController: NSObject {
     private let claude: UsageStore
     private let antigravity: UsageStore
     private let openSettings: () -> Void
+    private let preferences: Preferences
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private lazy var panel: StatusPanel = makePanel()
     private var outsideClickMonitor: Any?
@@ -28,8 +29,10 @@ final class StatusItemController: NSObject {
     /// reaches the icon's action; without this the panel would reopen at once.
     private var lastClosed = Date.distantPast
 
-    init(claude: UsageStore, antigravity: UsageStore, openSettings: @escaping () -> Void) {
+    init(claude: UsageStore, antigravity: UsageStore, preferences: Preferences,
+         openSettings: @escaping () -> Void) {
         self.openSettings = openSettings
+        self.preferences = preferences
         self.claude = claude
         self.antigravity = antigravity
         super.init()
@@ -39,9 +42,9 @@ final class StatusItemController: NSObject {
             button.action = #selector(toggle)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
-        updateIcon(claude.headline)
         claude.$state
-            .map(\.snapshot?.headline)
+            .combineLatest(preferences.$menuBarMetric)
+            .map { state, metric in state.snapshot?.headline(for: metric) }
             .removeDuplicates()
             .receive(on: RunLoop.main)
             .sink { [weak self] headline in self?.updateIcon(headline) }
@@ -55,7 +58,8 @@ final class StatusItemController: NSObject {
         }
     }
 
-    /// The most constraining Claude window, so a full weekly quota never shows as a low number.
+    /// The Claude window chosen in Settings; by default the fullest, so a full weekly quota never
+    /// shows as a low number.
     private func updateIcon(_ headline: Headline?) {
         guard let button = statusItem.button else { return }
         button.image = MenuBarIcon.image(percent: headline?.percent, level: headline?.level ?? .normal)

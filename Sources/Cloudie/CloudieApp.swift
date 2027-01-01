@@ -18,8 +18,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
     private var notifier: QuotaNotifier?
     private let loginItem = LoginItem()
-    private lazy var settingsWindow = AppWindow(title: "Cloudie Settings") { [loginItem] in
-        AnyView(SettingsView(loginItem: loginItem))
+    private let preferences = Preferences()
+    private lazy var settingsWindow = AppWindow(title: "Cloudie Settings") { [loginItem, preferences] in
+        AnyView(SettingsView(loginItem: loginItem, preferences: preferences))
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -32,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         antigravity.onSnapshot = { notifier.handle($0, from: .antigravity) }
         self.notifier = notifier
         statusItem = StatusItemController(claude: claude, antigravity: antigravity,
+                                          preferences: preferences,
                                           openSettings: { [weak self] in self?.settingsWindow.show() })
     }
 }
