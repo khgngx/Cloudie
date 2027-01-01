@@ -71,6 +71,11 @@ The cloud's face follows usage:
 - **Navigation**: a segmented switcher between providers. Swipe on the trackpad or press ← / →
   to turn pages, then move to the next provider.
 - **Auto refresh**: refreshes on a timer and right after a window resets.
+- **Notifications**: at 80% and 95% of a window, and when that window resets.
+- **Settings** (gear button): launch at login, which number the menu bar shows, warning and
+  critical levels, refresh interval, and which providers are on.
+- **History**: a chart of percent used over 24 hours, 7 days or 14 days, stored only on your Mac.
+- **Instant start**: shows the last numbers, marked as out of date, until the first refresh.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
