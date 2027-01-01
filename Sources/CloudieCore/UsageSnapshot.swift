@@ -37,7 +37,7 @@ public enum UsageLevel: Equatable, Sendable {
 }
 
 /// One quota window. `percent` is how much has been USED (0...100), not what is left.
-public struct UsageMeter: Equatable, Sendable {
+public struct UsageMeter: Codable, Equatable, Sendable {
     public var percent: Double
     /// nil when no window is active (nothing to count down to).
     public var resetsAt: Date?
@@ -56,7 +56,7 @@ public struct UsageMeter: Equatable, Sendable {
 
 /// One labelled quota, shown as one tile: Claude's "Session" / "Weekly", or one of
 /// Antigravity's model families ("Gemini", "Claude/GPT"), which each have a single quota.
-public struct UsageWindow: Equatable, Identifiable, Sendable {
+public struct UsageWindow: Codable, Equatable, Identifiable, Sendable {
     public var title: String
     /// Spoken for VoiceOver, so the window is never ambiguous.
     public var spoken: String
@@ -76,7 +76,7 @@ public struct UsageWindow: Equatable, Identifiable, Sendable {
 }
 
 /// A set of quotas reported together, shown side by side as one page.
-public struct UsageGroup: Equatable, Identifiable, Sendable {
+public struct UsageGroup: Codable, Equatable, Identifiable, Sendable {
     public var name: String
     public var windows: [UsageWindow]
 
@@ -102,7 +102,7 @@ public struct Headline: Equatable, Sendable {
 }
 
 /// One reading of a provider's usage.
-public struct UsageSnapshot: Equatable, Sendable {
+public struct UsageSnapshot: Codable, Equatable, Sendable {
     public var groups: [UsageGroup]
     /// nil when the source does not report token counts (the Claude usage endpoint does not).
     public var tokensUsed: Int?
@@ -140,18 +140,28 @@ public struct UsageState: Equatable, Sendable {
 
     public init() {}
 
+    /// True while the numbers on screen come from a previous run.
+    public private(set) var isRestored = false
+
     public var phase: Phase {
         if snapshot != nil { return .loaded }
         return lastError == nil ? .loading : .failed
     }
 
     /// Data on screen is older than the latest attempt, which failed.
-    public var isStale: Bool { snapshot != nil && lastError != nil }
+    public var isStale: Bool { snapshot != nil && (lastError != nil || isRestored) }
+
+    public mutating func restore(_ snapshot: UsageSnapshot, at date: Date) {
+        self.snapshot = snapshot
+        self.updatedAt = date
+        isRestored = true
+    }
 
     public mutating func succeed(_ snapshot: UsageSnapshot, at date: Date) {
         self.snapshot = snapshot
         self.lastError = nil
         self.updatedAt = date
+        isRestored = false
     }
 
     public mutating func fail(_ message: String) {

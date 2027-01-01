@@ -23,9 +23,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let claude = UsageStore(provider: OAuthUsageProvider())
+        let claude = UsageStore(provider: OAuthUsageProvider(), cache: SnapshotCache(provider: .claude))
         // Asks the running Antigravity app's local language server (127.0.0.1 only).
-        let antigravity = UsageStore(provider: AntigravityUsageProvider())
+        let antigravity = UsageStore(provider: AntigravityUsageProvider(),
+                                     cache: SnapshotCache(provider: .antigravity))
         let notifier = QuotaNotifier()
         claude.onSnapshot = { notifier.handle($0, from: .claude) }
         antigravity.onSnapshot = { notifier.handle($0, from: .antigravity) }

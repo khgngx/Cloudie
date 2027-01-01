@@ -39,7 +39,7 @@ final class StatusItemController: NSObject {
             button.action = #selector(toggle)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
-        updateIcon(nil)
+        updateIcon(claude.headline)
         claude.$state
             .map(\.snapshot?.headline)
             .removeDuplicates()

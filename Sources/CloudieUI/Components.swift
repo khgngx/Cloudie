@@ -168,8 +168,9 @@ struct GroupHeader: View {
                 Image(systemName: "exclamationmark.arrow.triangle.2.circlepath")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(.orange)
-                    .help("Showing the last good numbers. Refresh failed: \(staleMessage ?? "unknown error")")
-                    .accessibilityLabel("Out of date. Refresh failed.")
+                    .help(staleMessage.map { "Showing the last good numbers. Refresh failed: \($0)" }
+                          ?? "Showing numbers saved last time. Refreshing…")
+                    .accessibilityLabel("Out of date.")
             }
             Spacer(minLength: 0)
             if let tokensUsed {

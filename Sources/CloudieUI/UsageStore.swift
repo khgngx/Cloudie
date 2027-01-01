@@ -15,6 +15,7 @@ public final class UsageStore: ObservableObject {
     private let provider: UsageProvider
     public var isSample: Bool { provider.isSample }
     private let refreshInterval: TimeInterval
+    private let cache: SnapshotCache?
     private let clock: () -> Date
     private var loop: Task<Void, Never>?
     private var inFlight: Task<Void, Never>?
@@ -25,10 +26,12 @@ public final class UsageStore: ObservableObject {
 
     /// `autoStart: false` lets tests drive `refresh()` by hand.
     public init(provider: UsageProvider, refreshInterval: TimeInterval = 300,
-                autoStart: Bool = true, clock: @escaping () -> Date = Date.init) {
+                autoStart: Bool = true, cache: SnapshotCache? = nil, clock: @escaping () -> Date = Date.init) {
         self.provider = provider
         self.refreshInterval = refreshInterval
         self.clock = clock
+        self.cache = cache
+        if let saved = cache?.load(now: clock()) { state.restore(saved.snapshot, at: saved.updatedAt) }
         if autoStart { start() }
     }
 
@@ -49,7 +52,10 @@ public final class UsageStore: ObservableObject {
             do {
                 let snapshot = try await provider.fetch()
                 self.state.succeed(snapshot, at: clock())
-                if !provider.isSample { self.onSnapshot?(snapshot) }
+                if !provider.isSample {
+                    self.cache?.save(SavedUsage(snapshot: snapshot, updatedAt: clock()))
+                    self.onSnapshot?(snapshot)
+                }
             } catch {
                 self.state.fail(error.localizedDescription)
             }
