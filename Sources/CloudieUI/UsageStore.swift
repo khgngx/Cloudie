@@ -16,16 +16,21 @@ public final class UsageStore: ObservableObject {
     public var isSample: Bool { provider.isSample }
     private let refreshInterval: TimeInterval
     private let clock: () -> Date
+    private let history: UsageHistoryStore?
+    private let providerID: ProviderID?
     private var loop: Task<Void, Never>?
     private var inFlight: Task<Void, Never>?
     private var wakeObserver: NSObjectProtocol?
 
     /// `autoStart: false` lets tests drive `refresh()` by hand.
     public init(provider: UsageProvider, refreshInterval: TimeInterval = 300,
-                autoStart: Bool = true, clock: @escaping () -> Date = Date.init) {
+                autoStart: Bool = true, clock: @escaping () -> Date = Date.init,
+                history: UsageHistoryStore? = nil, providerID: ProviderID? = nil) {
         self.provider = provider
         self.refreshInterval = refreshInterval
         self.clock = clock
+        self.history = history
+        self.providerID = providerID
         if autoStart { start() }
     }
 
@@ -42,10 +47,14 @@ public final class UsageStore: ObservableObject {
             await inFlight.value
             return
         }
-        let task = Task { [provider, clock] in
+        let task = Task { [provider, clock, history, providerID] in
             do {
                 let snapshot = try await provider.fetch()
-                self.state.succeed(snapshot, at: clock())
+                let now = clock()
+                self.state.succeed(snapshot, at: now)
+                if !provider.isSample, let history, let providerID {
+                    history.record(provider: providerID, snapshot: snapshot, at: now)
+                }
             } catch {
                 self.state.fail(error.localizedDescription)
             }

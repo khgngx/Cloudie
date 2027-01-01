@@ -1,7 +1,7 @@
 import Foundation
 
 /// Which service a card belongs to.
-public enum ProviderID: String, CaseIterable, Identifiable, Sendable {
+public enum ProviderID: String, CaseIterable, Identifiable, Codable, Sendable {
     case claude, antigravity
 
     public var id: String { rawValue }
