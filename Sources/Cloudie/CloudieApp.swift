@@ -21,6 +21,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsSubscription: AnyCancellable?
     private let loginItem = LoginItem()
     private let preferences = Preferences()
+    private let history = HistoryStore()
+    private lazy var historyWindow = AppWindow(title: "Usage History") { [history] in
+        AnyView(HistoryView(store: history))
+    }
     private lazy var settingsWindow = AppWindow(title: "Cloudie Settings") { [loginItem, preferences] in
         AnyView(SettingsView(loginItem: loginItem, preferences: preferences))
     }
@@ -31,8 +35,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let antigravity = UsageStore(provider: AntigravityUsageProvider(),
                                      cache: SnapshotCache(provider: .antigravity))
         let notifier = QuotaNotifier()
-        claude.onSnapshot = { notifier.handle($0, from: .claude) }
-        antigravity.onSnapshot = { notifier.handle($0, from: .antigravity) }
+        let history = history
+        claude.onSnapshot = {
+            notifier.handle($0, from: .claude)
+            history.record($0, from: .claude)
+        }
+        antigravity.onSnapshot = {
+            notifier.handle($0, from: .antigravity)
+            history.record($0, from: .antigravity)
+        }
         self.notifier = notifier
         settingsSubscription = preferences.$refreshMinutes
             .combineLatest(preferences.$enabledProviders)
@@ -42,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         statusItem = StatusItemController(claude: claude, antigravity: antigravity,
                                           preferences: preferences,
+                                          openHistory: { [weak self] in self?.historyWindow.show() },
                                           openSettings: { [weak self] in self?.settingsWindow.show() })
     }
 }

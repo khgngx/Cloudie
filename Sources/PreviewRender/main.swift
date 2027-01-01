@@ -152,6 +152,19 @@ func renderBrand(in dir: URL) throws {
     try writePNG(MenuBarStrip(dark: true, items: moods), name: "menubar-real-dark", in: dir, scale: 2)
     try writePNG(MenuBarStrip(dark: false, items: [moods[2], moods[3], moods[4]]).scaleEffect(4).frame(width: 1150, height: 112),
                  name: "menubar-closeup", in: dir, scale: 2)
+    // History window with made-up points, to review the chart.
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("cloudie-preview-history.json")
+    try? FileManager.default.removeItem(at: file)
+    let history = HistoryStore(file: file)
+    for hour in 0..<20 {
+        let snapshot = UsageSnapshot(groups: [UsageGroup(
+            name: "Claude",
+            session: UsageMeter(percent: Double((hour % 5) * 18 + 6), resetsAt: nil),
+            weekly: UsageMeter(percent: Double(hour * 2 + 10), resetsAt: nil))])
+        history.record(snapshot, from: .claude, at: Date().addingTimeInterval(Double(hour - 20) * 3600))
+    }
+    try writePNG(HistoryView(store: history).background(Color.white), name: "history", in: dir)
+    try? FileManager.default.removeItem(at: file)
     try writePNG(BrandSheet(), name: "BrandKit", in: dir, scale: 1)
     // The exact template images handed to the status item, to check their transparent margins.
     for percent in [2, 46, 100] {

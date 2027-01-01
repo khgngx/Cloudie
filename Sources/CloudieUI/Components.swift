@@ -280,6 +280,7 @@ struct FooterBar: View {
     let updatedAt: Date?
     let now: Date
     let onRefresh: () -> Void
+    let onHistory: () -> Void
     let onSettings: () -> Void
     let onQuit: () -> Void
 
@@ -302,6 +303,12 @@ struct FooterBar: View {
             }
             .help("Refresh")
             .accessibilityLabel("Refresh")
+            Button(action: onHistory) {
+                Image(systemName: "chart.xyaxis.line")
+                    .font(.system(size: 11, weight: .semibold))
+            }
+            .help("Usage history")
+            .accessibilityLabel("Usage history")
             Button(action: onSettings) {
                 Image(systemName: "gearshape")
                     .font(.system(size: 11, weight: .semibold))

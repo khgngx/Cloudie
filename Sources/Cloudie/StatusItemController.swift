@@ -25,6 +25,7 @@ final class StatusItemController: NSObject {
     private let claude: UsageStore
     private let antigravity: UsageStore
     private let openSettings: () -> Void
+    private let openHistory: () -> Void
     private let preferences: Preferences
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private lazy var panel: StatusPanel = makePanel()
@@ -35,7 +36,8 @@ final class StatusItemController: NSObject {
     private var lastClosed = Date.distantPast
 
     init(claude: UsageStore, antigravity: UsageStore, preferences: Preferences,
-         openSettings: @escaping () -> Void) {
+         openHistory: @escaping () -> Void, openSettings: @escaping () -> Void) {
+        self.openHistory = openHistory
         self.openSettings = openSettings
         self.preferences = preferences
         self.claude = claude
@@ -143,6 +145,10 @@ final class StatusItemController: NSObject {
 
         let hosting = NSHostingView(rootView: UsagePopoverView(
             claude: claude, antigravity: antigravity, preferences: preferences,
+            onHistory: { [weak self] in
+                self?.close()
+                self?.openHistory()
+            },
             onSettings: { [weak self] in
                 self?.close()
                 self?.openSettings()

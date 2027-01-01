@@ -16,13 +16,16 @@ public struct UsagePopoverView: View {
     /// which pushed the provider switch out of reach.
     private static let contentHeight: CGFloat = 124
     private let onSettings: () -> Void
+    private let onHistory: () -> Void
     @ObservedObject private var preferences: Preferences
     private let springy = Animation.spring(response: 0.45, dampingFraction: 0.86)
 
     /// `initial` lets previews and the PNG renderer show a state without a mouse.
     public init(claude: UsageStore, antigravity: UsageStore, initial: PopoverState = PopoverState(),
                 preferences: Preferences? = nil,
+                onHistory: @escaping () -> Void = {},
                 onSettings: @escaping () -> Void = {}) {
+        self.onHistory = onHistory
         let preferences = preferences ?? Preferences()
         self.preferences = preferences
         self.onSettings = onSettings
@@ -51,6 +54,7 @@ public struct UsagePopoverView: View {
                 FooterBar(updatedAt: store(for: ui.selected).state.updatedAt,
                           now: context.date,
                           onRefresh: { Task { await store(for: ui.selected).refresh() } },
+                          onHistory: onHistory,
                           onSettings: onSettings,
                           onQuit: { NSApplication.shared.terminate(nil) })
             }
