@@ -18,6 +18,7 @@ struct CloudieApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
     private var notifier: QuotaNotifier?
+    private var widgetUpdater: WidgetUpdater?
     private var settingsSubscription: AnyCancellable?
     private let loginItem = LoginItem()
     private let preferences = Preferences()
@@ -45,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         self.notifier = notifier
+        widgetUpdater = WidgetUpdater(stores: stores, preferences: preferences)
         settingsSubscription = preferences.$refreshMinutes
             .combineLatest(preferences.$enabledProviders)
             .sink { minutes, enabled in

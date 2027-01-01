@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.app-sandbox</key><true/>
+    <!-- Widgets must be sandboxed. Read-only access to the one folder the app writes to; an App
+         Group would need a provisioning profile from a paid developer account. -->
+    <key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
+    <array><string>/Library/Application Support/Cloudie/</string></array>
+</dict>
+</plist>

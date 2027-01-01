@@ -24,7 +24,7 @@ public enum UsageWindowKind: Equatable, Sendable {
 }
 
 /// Severity band for a percentage. The UI must pair colour with text, not rely on colour alone.
-public enum UsageLevel: Equatable, Sendable {
+public enum UsageLevel: String, Codable, Equatable, Sendable {
     case normal, warning, critical
 
     /// Thresholds match the ones the Claude usage endpoint reports (warning 75, critical 90).

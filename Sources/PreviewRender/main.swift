@@ -166,6 +166,19 @@ func renderBrand(in dir: URL) throws {
     try writePNG(MenuBarStrip(dark: true, items: moods), name: "menubar-real-dark", in: dir, scale: 2)
     try writePNG(MenuBarStrip(dark: false, items: [moods[2], moods[3], moods[4]]).scaleEffect(4).frame(width: 1150, height: 112),
                  name: "menubar-closeup", in: dir, scale: 2)
+    // Widgets at their real sizes: fresh, near the limit, and out of date.
+    let now = Date()
+    func widget(_ provider: ProviderID, _ percent: Int, _ level: UsageLevel, stale: Bool = false) -> WidgetProviderSnapshot {
+        WidgetProviderSnapshot(provider: provider, percentUsed: percent, windowTitle: "Session", level: level,
+                               resetsAt: now.addingTimeInterval(7_500), updatedAt: now, isStale: stale)
+    }
+    let trio = [widget(.claude, 42, .normal), widget(.antigravity, 92, .critical), widget(.codex, 8, .normal, stale: true)]
+    try writePNG(HStack(spacing: 16) {
+        UsageWidgetView(snapshots: trio, isMedium: false, now: now).padding(16).frame(width: 170, height: 170).background(.white)
+        UsageWidgetView(snapshots: trio, isMedium: true, now: now).padding(16).frame(width: 364, height: 170).background(.white)
+        UsageWidgetView(snapshots: [], isMedium: false, now: now).padding(16).frame(width: 170, height: 170).background(.white)
+    }.padding(16).background(Color(white: 0.8)), name: "widgets", in: dir)
+
     // History window with made-up points, to review the chart.
     let file = FileManager.default.temporaryDirectory.appendingPathComponent("cloudie-preview-history.json")
     try? FileManager.default.removeItem(at: file)
