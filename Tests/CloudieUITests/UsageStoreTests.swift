@@ -45,6 +45,18 @@ final class UsageStoreTests: XCTestCase {
         XCTAssertEqual(store.state.snapshot, snapshot(15))
     }
 
+    func testSwitchedOffProviderDoesNotFetch() async {
+        let script = Script([.success(snapshot(1))])
+        let store = UsageStore(provider: ScriptedProvider(script: script), autoStart: false)
+        store.configure(interval: 60, isActive: false)
+        await store.refresh()
+        let calls = await script.calls
+        XCTAssertEqual(calls, 0)
+        store.configure(interval: 60, isActive: true)
+        await store.refresh()
+        XCTAssertEqual(store.headline?.percent, 10)   // weekly, the fuller window
+    }
+
     func testFailureKeepsLastNumbersAsStale() async {
         let script = Script([.success(snapshot(15)), .failure(TestError())])
         let store = UsageStore(provider: ScriptedProvider(script: script), autoStart: false)

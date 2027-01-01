@@ -16,15 +16,21 @@ public struct UsagePopoverView: View {
     /// which pushed the provider switch out of reach.
     private static let contentHeight: CGFloat = 124
     private let onSettings: () -> Void
+    @ObservedObject private var preferences: Preferences
     private let springy = Animation.spring(response: 0.45, dampingFraction: 0.86)
 
     /// `initial` lets previews and the PNG renderer show a state without a mouse.
     public init(claude: UsageStore, antigravity: UsageStore, initial: PopoverState = PopoverState(),
+                preferences: Preferences? = nil,
                 onSettings: @escaping () -> Void = {}) {
+        let preferences = preferences ?? Preferences()
+        self.preferences = preferences
         self.onSettings = onSettings
         self.claude = claude
         self.antigravity = antigravity
-        _ui = State(initialValue: initial)
+        var state = initial
+        state.setAvailable(preferences.enabledProviders)
+        _ui = State(initialValue: state)
     }
 
     private func store(for provider: ProviderID) -> UsageStore {
@@ -62,6 +68,8 @@ public struct UsagePopoverView: View {
             }
             .animation(.easeInOut(duration: 0.4), value: ui.tint)
         }
+        .environment(\.levelThresholds, preferences.thresholds)
+        .onReceive(preferences.$enabledProviders) { ui.setAvailable($0) }
         .onAppear(perform: installScrollMonitor)
         .onDisappear {
             removeScrollMonitor()
@@ -72,7 +80,7 @@ public struct UsagePopoverView: View {
     private var header: some View {
         // Full width so the two equal segments sit exactly centred in the popover.
         HStack(spacing: 0) {
-            ForEach(ProviderID.allCases) { provider in
+            ForEach(ui.available) { provider in
                 ProviderSegment(
                     provider: provider,
                     isSelected: ui.selected == provider,

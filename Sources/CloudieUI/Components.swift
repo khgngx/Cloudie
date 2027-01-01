@@ -30,11 +30,13 @@ struct MeterTile: View {
     let now: Date
 
     private var meter: UsageMeter { window.meter }
+    @Environment(\.levelThresholds) private var thresholds
+    private var level: UsageLevel { meter.level(thresholds) }
 
     @Environment(\.colorScheme) private var scheme
 
     private var barColor: Color {
-        switch meter.level {
+        switch level {
         case .normal: return provider.accent
         case .warning: return .orange
         case .critical: return .red
@@ -88,10 +90,10 @@ struct MeterTile: View {
                     .foregroundStyle(.tertiary)
                     .padding(.leading, 3)
                 Spacer(minLength: 0)
-                Image(systemName: meter.level.symbol)
+                Image(systemName: level.symbol)
                     .font(.system(size: 12))
-                    .foregroundStyle(meter.level.color)
-                    .accessibilityLabel(meter.level.label)
+                    .foregroundStyle(level.color)
+                    .accessibilityLabel(level.label)
             }
             .monospacedDigit()
             TickBar(percent: meter.displayPercent, filled: barColor)
@@ -111,7 +113,18 @@ struct MeterTile: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(window.spoken)
-        .accessibilityValue("\(meter.displayPercent) percent used, \(meter.level.label), resets in \(countdown)")
+        .accessibilityValue("\(meter.displayPercent) percent used, \(level.label), resets in \(countdown)")
+    }
+}
+
+private struct LevelThresholdsKey: EnvironmentKey {
+    static let defaultValue = LevelThresholds.standard
+}
+
+extension EnvironmentValues {
+    var levelThresholds: LevelThresholds {
+        get { self[LevelThresholdsKey.self] }
+        set { self[LevelThresholdsKey.self] = newValue }
     }
 }
 

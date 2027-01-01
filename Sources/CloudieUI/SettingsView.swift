@@ -12,6 +12,23 @@ public struct SettingsView: View {
         self.loginItem = loginItem
     }
 
+    /// A change that would make the pair invalid is ignored.
+    private var warning: Binding<Int> {
+        Binding(get: { preferences.thresholds.warning }, set: {
+            if let next = LevelThresholds(warning: $0, critical: preferences.thresholds.critical) {
+                preferences.thresholds = next
+            }
+        })
+    }
+
+    private var critical: Binding<Int> {
+        Binding(get: { preferences.thresholds.critical }, set: {
+            if let next = LevelThresholds(warning: preferences.thresholds.warning, critical: $0) {
+                preferences.thresholds = next
+            }
+        })
+    }
+
     public var body: some View {
         Form {
             Section("General") {
@@ -19,6 +36,21 @@ public struct SettingsView: View {
                 if let message = loginItem.message {
                     Text(message).font(.caption).foregroundStyle(.secondary)
                 }
+            }
+            Section("Providers") {
+                ForEach(ProviderID.allCases) { provider in
+                    Toggle(provider.displayName, isOn: Binding(
+                        get: { preferences.enabledProviders.contains(provider) },
+                        set: { preferences.setEnabled($0, provider) }))
+                    .disabled(preferences.enabledProviders == [provider])
+                }
+                Picker("Refresh every", selection: $preferences.refreshMinutes) {
+                    ForEach(Preferences.refreshChoices, id: \.self) { Text("\($0) min").tag($0) }
+                }
+            }
+            Section("Levels") {
+                Stepper("Warning at \(preferences.thresholds.warning)%", value: warning, in: 5...95, step: 5)
+                Stepper("Critical at \(preferences.thresholds.critical)%", value: critical, in: 10...100, step: 5)
             }
             Section("Menu bar") {
                 Picker("Show", selection: $preferences.menuBarMetric) {

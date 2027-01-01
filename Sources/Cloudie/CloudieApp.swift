@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import CloudieCore
 import CloudieUI
 
@@ -17,6 +18,7 @@ struct CloudieApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
     private var notifier: QuotaNotifier?
+    private var settingsSubscription: AnyCancellable?
     private let loginItem = LoginItem()
     private let preferences = Preferences()
     private lazy var settingsWindow = AppWindow(title: "Cloudie Settings") { [loginItem, preferences] in
@@ -32,6 +34,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         claude.onSnapshot = { notifier.handle($0, from: .claude) }
         antigravity.onSnapshot = { notifier.handle($0, from: .antigravity) }
         self.notifier = notifier
+        settingsSubscription = preferences.$refreshMinutes
+            .combineLatest(preferences.$enabledProviders)
+            .sink { minutes, enabled in
+                claude.configure(interval: TimeInterval(minutes * 60), isActive: enabled.contains(.claude))
+                antigravity.configure(interval: TimeInterval(minutes * 60), isActive: enabled.contains(.antigravity))
+            }
         statusItem = StatusItemController(claude: claude, antigravity: antigravity,
                                           preferences: preferences,
                                           openSettings: { [weak self] in self?.settingsWindow.show() })

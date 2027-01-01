@@ -4,6 +4,11 @@ import SwiftUI
 import CloudieCore
 import CloudieUI
 
+private struct IconContent: Equatable {
+    let provider: ProviderID
+    let headline: Headline?
+}
+
 /// Borderless panel that can take keyboard focus (← →, ⌘Q, Esc) without activating the app,
 /// like the system's Wi-Fi and Control Center panels.
 final class StatusPanel: NSPanel {
@@ -42,12 +47,21 @@ final class StatusItemController: NSObject {
             button.action = #selector(toggle)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
+        // The menu bar follows Claude, or Antigravity when Claude is switched off.
+        let settings = preferences.$menuBarMetric
+            .combineLatest(preferences.$thresholds, preferences.$enabledProviders)
         claude.$state
-            .combineLatest(preferences.$menuBarMetric)
-            .map { state, metric in state.snapshot?.headline(for: metric) }
+            .combineLatest(antigravity.$state, settings)
+            .map { claudeState, antigravityState, settings -> IconContent in
+                let (metric, thresholds, enabled) = settings
+                let provider: ProviderID = enabled.contains(.claude) ? .claude : .antigravity
+                let state = provider == .claude ? claudeState : antigravityState
+                return IconContent(provider: provider,
+                                   headline: state.snapshot?.headline(for: metric, thresholds: thresholds))
+            }
             .removeDuplicates()
             .receive(on: RunLoop.main)
-            .sink { [weak self] headline in self?.updateIcon(headline) }
+            .sink { [weak self] content in self?.updateIcon(content) }
             .store(in: &cancellables)
 
         let workspace = NSWorkspace.shared.notificationCenter
@@ -60,10 +74,11 @@ final class StatusItemController: NSObject {
 
     /// The Claude window chosen in Settings; by default the fullest, so a full weekly quota never
     /// shows as a low number.
-    private func updateIcon(_ headline: Headline?) {
+    private func updateIcon(_ content: IconContent) {
+        let headline = content.headline
         guard let button = statusItem.button else { return }
         button.image = MenuBarIcon.image(percent: headline?.percent, level: headline?.level ?? .normal)
-        button.setAccessibilityLabel(headline.map { "Cloudie, Claude \($0.window) \($0.percent) percent used" }
+        button.setAccessibilityLabel(headline.map { "Cloudie, \(content.provider.displayName) \($0.window) \($0.percent) percent used" }
                                      ?? "Cloudie")
     }
 
@@ -127,7 +142,7 @@ final class StatusItemController: NSObject {
         background.layer?.masksToBounds = true
 
         let hosting = NSHostingView(rootView: UsagePopoverView(
-            claude: claude, antigravity: antigravity,
+            claude: claude, antigravity: antigravity, preferences: preferences,
             onSettings: { [weak self] in
                 self?.close()
                 self?.openSettings()

@@ -9,6 +9,8 @@ public enum PageDirection: Equatable, Sendable {
 /// each provider shows.
 public struct PopoverState: Equatable, Sendable {
     public private(set) var selected: ProviderID
+    /// The providers switched on in Settings, in tab order. Never empty.
+    public private(set) var available = ProviderID.allCases
     public private(set) var hovered: ProviderID?
     public private(set) var lastDirection: PageDirection = .next
     private var pages: [ProviderID: Int]
@@ -25,11 +27,17 @@ public struct PopoverState: Equatable, Sendable {
     /// Selecting also records the direction (by tab order) so content slides the same way
     /// whether the user clicks a tab or swipes to it.
     public mutating func select(_ provider: ProviderID) {
-        guard provider != selected else { return }
+        guard provider != selected, available.contains(provider) else { return }
         let order = ProviderID.allCases
         lastDirection = (order.firstIndex(of: provider) ?? 0) > (order.firstIndex(of: selected) ?? 0)
             ? .next : .previous
         selected = provider
+    }
+
+    public mutating func setAvailable(_ providers: [ProviderID]) {
+        guard let first = providers.first else { return }
+        available = providers
+        if !providers.contains(selected) { select(first) }
     }
 
     /// One swipe (or arrow key): turn to the next group page if the provider has one in that
@@ -37,7 +45,7 @@ public struct PopoverState: Equatable, Sendable {
     @discardableResult
     public mutating func swipe(_ direction: PageDirection, groupCount: Int) -> Bool {
         if turnPage(direction, groupCount: groupCount) { return true }
-        let order = ProviderID.allCases
+        let order = available
         guard let index = order.firstIndex(of: selected) else { return false }
         let target = direction == .next ? order.index(after: index) : order.index(before: index)
         guard order.indices.contains(target) else { return false }

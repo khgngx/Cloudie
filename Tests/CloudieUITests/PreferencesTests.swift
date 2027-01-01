@@ -17,3 +17,40 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(Preferences(defaults: defaults).menuBarMetric, .weekly)
     }
 }
+
+@MainActor
+final class SettingsPreferencesTests: XCTestCase {
+    private var defaults: UserDefaults!
+
+    override func setUp() async throws {
+        defaults = UserDefaults(suiteName: "SettingsPreferencesTests")
+        defaults.removePersistentDomain(forName: "SettingsPreferencesTests")
+    }
+
+    func testDefaultsMatchPreviousBehaviour() {
+        let preferences = Preferences(defaults: defaults)
+        XCTAssertEqual(preferences.thresholds, .standard)
+        XCTAssertEqual(preferences.refreshMinutes, 5)
+        XCTAssertEqual(preferences.enabledProviders, ProviderID.allCases)
+    }
+
+    func testChoicesPersist() {
+        let preferences = Preferences(defaults: defaults)
+        preferences.thresholds = LevelThresholds(warning: 60, critical: 80)!
+        preferences.refreshMinutes = 15
+        preferences.setEnabled(false, .claude)
+        let reloaded = Preferences(defaults: defaults)
+        XCTAssertEqual(reloaded.thresholds.warning, 60)
+        XCTAssertEqual(reloaded.refreshMinutes, 15)
+        XCTAssertEqual(reloaded.enabledProviders, [.antigravity])
+    }
+
+    func testInvalidValuesAreRefused() {
+        let preferences = Preferences(defaults: defaults)
+        preferences.refreshMinutes = 0
+        XCTAssertEqual(preferences.refreshMinutes, 5)
+        preferences.setEnabled(false, .claude)
+        preferences.setEnabled(false, .antigravity)
+        XCTAssertEqual(preferences.enabledProviders, [.antigravity])
+    }
+}

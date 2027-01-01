@@ -27,10 +27,10 @@ public enum UsageLevel: Equatable, Sendable {
     case normal, warning, critical
 
     /// Thresholds match the ones the Claude usage endpoint reports (warning 75, critical 90).
-    public init(percent: Double) {
+    public init(percent: Double, thresholds: LevelThresholds = .standard) {
         switch percent {
-        case ..<75: self = .normal
-        case ..<90: self = .warning
+        case ..<Double(thresholds.warning): self = .normal
+        case ..<Double(thresholds.critical): self = .warning
         default: self = .critical
         }
     }
@@ -51,7 +51,11 @@ public struct UsageMeter: Codable, Equatable, Sendable {
     public var displayPercent: Int { Int(min(max(percent, 0), 100).rounded()) }
 
     /// Derived from the DISPLAYED number so "90%" is never shown with a "running high" badge.
-    public var level: UsageLevel { UsageLevel(percent: Double(displayPercent)) }
+    public var level: UsageLevel { level(.standard) }
+
+    public func level(_ thresholds: LevelThresholds) -> UsageLevel {
+        UsageLevel(percent: Double(displayPercent), thresholds: thresholds)
+    }
 }
 
 /// One labelled quota, shown as one tile: Claude's "Session" / "Weekly", or one of

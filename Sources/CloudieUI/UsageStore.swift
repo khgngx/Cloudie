@@ -14,7 +14,8 @@ public final class UsageStore: ObservableObject {
 
     private let provider: UsageProvider
     public var isSample: Bool { provider.isSample }
-    private let refreshInterval: TimeInterval
+    private var refreshInterval: TimeInterval
+    private var isActive = true
     private let cache: SnapshotCache?
     private let clock: () -> Date
     private var loop: Task<Void, Never>?
@@ -40,10 +41,23 @@ public final class UsageStore: ObservableObject {
         if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
     }
 
+    /// Applies the settings: a new interval restarts the countdown, and a switched-off
+    /// provider stops fetching until it is switched on again.
+    public func configure(interval: TimeInterval, isActive: Bool) {
+        guard interval != refreshInterval || isActive != self.isActive else { return }
+        refreshInterval = interval
+        self.isActive = isActive
+        guard loop != nil || wakeObserver != nil else { return }
+        loop?.cancel()
+        loop = nil
+        if isActive { startLoop() }
+    }
+
     /// Menu bar headline (most constraining window). nil until data arrives.
     public var headline: Headline? { state.snapshot?.headline }
 
     public func refresh() async {
+        guard isActive else { return }
         if let inFlight {
             await inFlight.value
             return
@@ -70,13 +84,17 @@ public final class UsageStore: ObservableObject {
         return RefreshPolicy.nextDelay(now: clock(), snapshot: state.snapshot, base: refreshInterval)
     }
 
-    private func start() {
+    private func startLoop() {
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 guard let delay = await self?.refreshAndNextDelay() else { return }
                 try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             }
         }
+    }
+
+    private func start() {
+        startLoop()
         // Task.sleep does not advance while the Mac sleeps; refresh on wake instead.
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main

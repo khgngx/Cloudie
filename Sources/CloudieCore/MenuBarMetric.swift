@@ -15,11 +15,11 @@ public enum MenuBarMetric: String, Codable, CaseIterable, Sendable {
 
 public extension UsageSnapshot {
     /// The chosen window of the first group; falls back to the fullest one if it isn't reported.
-    func headline(for metric: MenuBarMetric) -> Headline? {
-        guard metric != .highest,
-              let window = groups.first?.windows.first(where: { $0.title == metric.title }) else {
-            return headline
-        }
-        return Headline(percent: window.meter.displayPercent, level: window.meter.level, window: window.title)
+    func headline(for metric: MenuBarMetric, thresholds: LevelThresholds = .standard) -> Headline? {
+        let chosen = metric == .highest ? nil : groups.first?.windows.first { $0.title == metric.title }
+        guard let title = chosen?.title ?? headline?.window,
+              let window = groups.first?.windows.first(where: { $0.title == title }) else { return nil }
+        return Headline(percent: window.meter.displayPercent, level: window.meter.level(thresholds),
+                        window: window.title)
     }
 }
